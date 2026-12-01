@@ -109,7 +109,7 @@
     $('pNivel').textContent = d.nivel.num ? 'Nivel ' + d.nivel.num + ' · ' + d.nivel.nombre : 'Viajero nuevo';
     $('pViajes').textContent = d.viajes; $('pSellos').textContent = d.coleccion; $('pTotal').textContent = '/' + d.total;
     $('pPaises').textContent = d.paises; $('pPaisesTxt').textContent = d.paises === 1 ? 'país' : 'países';
-    pintarPremioCercano(); pintarSellos(); pintarViajes(); pintarPremios(); pintarWallet();
+    pintarPremioCercano(); pintarSellos(); pintarViajes(); pintarPremios(); pintarWallet(); pintarTarjetaQR();
     dibujarQR($('qrMini'), d.id);
   }
 
@@ -426,6 +426,66 @@
   }
   $('recCerrar').addEventListener('click', cerrarRecuerdo);
   $('hojaRecuerdo').addEventListener('click', function (e) { if (e.target === $('hojaRecuerdo')) cerrarRecuerdo(); });
+
+  /**
+   * Deslizar hacia abajo para cerrar (como las hojas del iPhone): desde la rayita o la cabecera siempre;
+   * desde el contenido, solo si ya está arriba del todo. Si se suelta antes de la mitad del camino, vuelve.
+   */
+  function deslizarParaCerrar(velo, hoja, zonas, contenido, cerrar) {
+    var y0 = null, dy = 0, t0 = 0, activo = false;
+    function y(e) { return e.touches && e.touches.length ? e.touches[0].clientY : e.clientY; }
+    function empezar(e) {
+      if (e.touches && e.touches.length > 1) return;
+      var enZona = zonas.some(function (z) { return z && z.contains(e.target); });
+      if (!enZona && !(contenido && contenido.scrollTop <= 0)) return;
+      y0 = y(e); dy = 0; t0 = Date.now(); activo = enZona;
+    }
+    function mover(e) {
+      if (y0 === null) return;
+      dy = y(e) - y0;
+      if (!activo) {
+        if (dy > 8 && (!contenido || contenido.scrollTop <= 0)) { activo = true; y0 += dy; dy = 0; }
+        else if (dy < -4) { y0 = null; return; }
+        else return;
+      }
+      if (dy < 0) dy = 0;
+      hoja.style.animation = 'none'; hoja.style.transition = 'none';
+      hoja.style.transform = 'translateY(' + dy + 'px)';
+      velo.style.backgroundColor = 'rgba(20, 10, 50, ' + (0.6 * Math.max(0, 1 - dy / (hoja.offsetHeight || 600))).toFixed(3) + ')';
+      if (e.cancelable) e.preventDefault();
+    }
+    function soltar() {
+      if (y0 === null) return;
+      y0 = null;
+      if (!activo) return;
+      activo = false;
+      var rapido = dy / Math.max(1, Date.now() - t0) > 0.5;
+      hoja.style.transition = 'transform .24s cubic-bezier(.2, .8, .2, 1)';
+      if (dy > Math.min(160, (hoja.offsetHeight || 600) * 0.3) || (rapido && dy > 40)) {
+        hoja.style.transform = 'translateY(100%)';
+        setTimeout(function () { cerrar(); hoja.style.cssText = ''; velo.style.backgroundColor = ''; }, 230);
+      } else {
+        hoja.style.transform = 'translateY(0)'; velo.style.backgroundColor = '';
+        setTimeout(function () { hoja.style.transition = ''; }, 250);
+      }
+    }
+    hoja.addEventListener('touchstart', empezar, { passive: true });
+    hoja.addEventListener('touchmove', mover, { passive: false });
+    hoja.addEventListener('touchend', soltar);
+    hoja.addEventListener('touchcancel', soltar);
+    // Con el mouse (computadora): solo desde la rayita o la cabecera
+    zonas.forEach(function (z) {
+      if (!z) return;
+      z.addEventListener('mousedown', function (e) {
+        empezar(e);
+        var m = function (ev) { mover(ev); }, u = function () { soltar(); window.removeEventListener('mousemove', m); window.removeEventListener('mouseup', u); };
+        window.addEventListener('mousemove', m); window.addEventListener('mouseup', u);
+      });
+    });
+  }
+  deslizarParaCerrar($('hojaRecuerdo'), $('hojaRecuerdo').querySelector('.hoja-recuerdo'),
+    [$('hojaRecuerdo').querySelector('.agarre'), $('hojaRecuerdo').querySelector('.rec-cabeza')],
+    $('hojaRecuerdo').querySelector('.rec-contenido'), cerrarRecuerdo);
   $('recTabAlbum').addEventListener('click', function () { if (rec && rec.datos) { rec.tab = 'album'; pintarRecuerdo(); } });
   $('recTabMias').addEventListener('click', function () { if (rec && rec.datos) { rec.tab = 'mias'; pintarRecuerdo(); } });
 
@@ -667,9 +727,71 @@
   });
   $('segEc').addEventListener('click', function () { tipoSellos = 'Nacional'; $('segEc').classList.add('activo'); $('segMu').classList.remove('activo'); pintarSellos(); });
   $('segMu').addEventListener('click', function () { tipoSellos = 'Internacional'; $('segMu').classList.add('activo'); $('segEc').classList.remove('activo'); pintarSellos(); });
-  $('botonQR').addEventListener('click', function () { mostrar('hojaQR', true); dibujarQR($('qrGrande'), datos.id); });
-  $('cerrarQR').addEventListener('click', function () { mostrar('hojaQR', false); });
-  $('hojaQR').addEventListener('click', function (e) { if (e.target === $('hojaQR')) mostrar('hojaQR', false); });
+  /* ---------- pase de abordar: el QR para el check-in, en horizontal ---------- */
+  var CODIGOS = { 'camper-chimborazo': 'CHB', 'fullday-chimborazo': 'CHB', 'camper-reventador': 'REV', 'camper-el-altar': 'ALT',
+    'tren-nariz-del-diablo': 'NDD', 'isla-de-la-plata': 'PLA', 'tres-islas': 'ISL', 'cueva-de-los-tayos': 'TAY', 'banos-de-aventura': 'BAN',
+    'gualaquiza-extremo': 'GQZ', 'carnaval-2027': 'CNV', 'uyuni-atacama': 'UYU', 'iguazu': 'IGU', 'patagonia': 'PAT', 'guatemala': 'GUA',
+    'sudamerica-backpackers': 'SAM', 'panama-san-blas': 'PTY', 'tailandia-turquia': 'BKK' };
+  var AVION = 'M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z';
+  var BUS = 'M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z';
+  function iconoLleno(d, color, tam, giro) {
+    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+    s.setAttribute('width', tam); s.setAttribute('height', tam); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    if (giro) s.style.transform = 'rotate(' + giro + 'deg)';
+    var p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); p.setAttribute('fill', color); s.appendChild(p);
+    return s;
+  }
+  function inicioDe(f) { var p = partes(String(f || '').split(' al ')[0]); return p ? new Date(+p.a, p.m - 1, p.d).getTime() : 0; }
+  function claveDe(v) { var m = String(v.sello || '').match(/sellos\/([a-z0-9-]+)\.png/); return m ? m[1] : ''; }
+  function codigoDe(v) {
+    var c = CODIGOS[claveDe(v)];
+    if (c) return c;
+    var w = String(v.viaje || '').replace(/^(camper|full day|tour|semana santa:|carnaval:)\s*/i, '').replace(/^volc[aá]n\s*/i, '');
+    return (w.normalize ? w.normalize('NFD').replace(/[̀-ͯ]/g, '') : w).replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'EXP';
+  }
+  /** Sus viajes reservados que todavía no pasan, del más cercano al más lejano. */
+  function misViajes() {
+    var l = (datos.proximas || []).filter(function (v) { return v.reservado; }).slice()
+      .sort(function (a, b) { return inicioDe(a.fecha) - inicioDe(b.fecha); });
+    var p = datos.proximo;
+    if (p && !l.some(function (v) { return v.viaje === p.viaje && v.fecha === p.fecha; })) {
+      l.unshift({ viaje: p.viaje, fecha: p.fecha, internacional: false, sello: '' });
+    }
+    return l;
+  }
+  var boleto = { i: 0 };
+  function pintarTarjetaQR() {
+    var v = misViajes()[0];
+    mostrar('qrMini', !!v); mostrar('qrSinViaje', !v);
+    $('qrSub').textContent = v ? v.viaje + ' · ' + fechaBonita(v.fecha) : 'Aún no tienes viajes reservados';
+  }
+  function pintarBoleto() {
+    var l = misViajes(), v = l[boleto.i] || null;
+    mostrar('boletoLleno', !!v); mostrar('talonQR', !!v); mostrar('boletoVacio', !v); mostrar('talonVacio', !v);
+    if (!v) return;
+    $('bolOrigenTxt').textContent = v.internacional ? 'Guayaquil' : 'Shell · WTC';
+    $('bolCodigo').textContent = codigoDe(v);
+    $('bolDestino').textContent = v.viaje;
+    $('bolFecha').textContent = fechaBonita(v.fecha);
+    var ic = $('bolIcono'); vaciar(ic); ic.appendChild(v.internacional ? iconoLleno(AVION, '#5018D8', 26, 90) : iconoLleno(BUS, '#5018D8', 24));
+    var s = $('bolSello');
+    if (v.sello) { s.src = v.sello; s.style.transform = 'rotate(' + giro(claveDe(v) || 'x') + 'deg)'; mostrar('bolSello', true); } else mostrar('bolSello', false);
+    mostrar('bolOtro', l.length > 1);
+    $('bolOtro').textContent = 'Viaje ' + (boleto.i + 1) + ' de ' + l.length + '  ›';
+    dibujarQR($('qrGrande'), datos.id);
+  }
+  function abrirBoleto() { boleto.i = 0; pintarBoleto(); mostrar('hojaQR', true); document.body.classList.add('quieto'); }
+  function cerrarBoleto() { mostrar('hojaQR', false); document.body.classList.remove('quieto'); }
+  $('botonQR').addEventListener('click', abrirBoleto);
+  $('cerrarQR').addEventListener('click', cerrarBoleto);
+  $('hojaQR').addEventListener('click', function (e) {
+    if (e.target === $('hojaQR') || e.target.classList.contains('boleto-giro')) cerrarBoleto();
+  });
+  $('bolOtro').addEventListener('click', function () { boleto.i = (boleto.i + 1) % Math.max(1, misViajes().length); pintarBoleto(); });
+  $('verAventuras').addEventListener('click', function () {
+    cerrarBoleto();
+    document.querySelector('.barra button[data-tab="tabViajes"]').click();
+  });
 
   /* ---------- primera vez ---------- */
   function mostrarFormulario() {

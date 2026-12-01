@@ -217,3 +217,64 @@ body.quieto { overflow: hidden; }
 .boton-wallet { border: 0; border-radius: 14px; background: #000; color: #fff; min-height: 50px; padding: 0 16px; width: 100%;
   display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 600; box-shadow: 0 6px 16px rgba(0, 0, 0, .18); }
 .boton-wallet:disabled { opacity: .7; }
+
+/* Rayita de las hojas: más fácil de agarrar */
+.agarre { padding: 12px 0 10px; cursor: grab; touch-action: none; }
+.rec-cabeza { touch-action: pan-x; }
+
+/* Tarjeta del QR sin viajes */
+.icono-boleto { width: 58px; height: 58px; border-radius: 12px; background: var(--lila-claro); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.icono-boleto svg { transform: rotate(45deg); }
+
+/* Pase de abordar (QR para el check-in): pantalla completa, en horizontal.
+   Con el celular vertical se gira 90°, así el viajero solo voltea el celular. */
+.boleto-velo { position: fixed; inset: 0; z-index: 40; background: #1C1240; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.boleto-giro { --alto: min(calc(100vh - 32px), 440px); flex-shrink: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); }
+@media (orientation: portrait) {
+  .boleto-giro { --alto: min(calc(100vw - 32px), 440px); width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; transform: rotate(90deg);
+    padding: 16px calc(16px + env(safe-area-inset-bottom)) 16px calc(16px + env(safe-area-inset-top)); }
+}
+.boleto { position: relative; display: flex; width: 100%; max-width: calc(var(--alto) * 2.5); height: var(--alto); border-radius: 22px; background: var(--crema);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+.boleto-main { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 22px 0 0 22px; overflow: hidden; }
+.boleto-cabeza { flex-shrink: 0; height: calc(var(--alto) * .2); padding: 0 calc(var(--alto) * .07); display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: linear-gradient(160deg, var(--morado-osc) 0%, var(--morado) 100%); color: #fff; }
+.boleto-logo { height: calc(var(--alto) * .1); width: auto; }
+.boleto-cabeza span { font-size: calc(var(--alto) * .036); font-weight: 600; letter-spacing: 4px; color: var(--lila); white-space: nowrap; margin-right: calc(var(--alto) * .08); }
+.boleto-cuerpo { position: relative; flex: 1; min-height: 0; padding: calc(var(--alto) * .06) calc(var(--alto) * .07); display: flex; flex-direction: column; justify-content: space-between; }
+.boleto-ruta { display: flex; align-items: center; gap: calc(var(--alto) * .04); }
+.punto { display: flex; flex-direction: column; min-width: 0; }
+.punto.der { align-items: flex-end; text-align: right; }
+.punto small, .boleto-datos small { font-size: calc(var(--alto) * .032); font-weight: 600; letter-spacing: 2px; color: var(--gris-2); }
+.punto b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: calc(var(--alto) * .22); line-height: .95; color: var(--morado-osc); }
+.punto span { font-size: calc(var(--alto) * .038); color: var(--gris); max-width: calc(var(--alto) * .75); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linea { flex: 1; min-width: 40px; display: flex; align-items: center; gap: 8px; }
+.linea i { flex: 1; border-top: 2px dashed #C9BB9F; }
+.boleto-datos { position: relative; z-index: 1; display: flex; gap: calc(var(--alto) * .07); }
+.boleto-datos div { display: flex; flex-direction: column; min-width: 0; }
+.boleto-datos b { font-size: calc(var(--alto) * .052); color: var(--morado-osc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bol-sello { position: absolute; right: calc(var(--alto) * .03); bottom: calc(var(--alto) * -.03); width: calc(var(--alto) * .34); height: auto; opacity: .2; pointer-events: none; }
+.boleto-sin-viaje { justify-content: center; gap: calc(var(--alto) * .035); }
+.boleto-sin-viaje b { font-size: calc(var(--alto) * .075); line-height: 1.15; color: var(--morado-osc); }
+.boleto-sin-viaje span { font-size: calc(var(--alto) * .04); color: var(--gris); max-width: 46ch; }
+.boleto-sin-viaje .boton { align-self: flex-start; width: auto; padding: calc(var(--alto) * .035) calc(var(--alto) * .06); font-size: calc(var(--alto) * .042); }
+/* Talón con el QR, separado por la línea de corte y sus dos muescas */
+.boleto-talon { position: relative; flex-shrink: 0; width: calc(var(--alto) * .86); border-left: 2px dashed #CBBE9F; border-radius: 0 22px 22px 0; background: #fff;
+  display: flex; align-items: center; justify-content: center; }
+.boleto-talon::before, .boleto-talon::after { content: ''; position: absolute; left: -13px; width: 24px; height: 24px; border-radius: 50%; background: #1C1240; }
+.boleto-talon::before { top: -12px; } .boleto-talon::after { bottom: -12px; }
+.talon-qr { display: flex; flex-direction: column; align-items: center; gap: calc(var(--alto) * .012); }
+.talon-qr canvas { width: calc(var(--alto) * .6); height: calc(var(--alto) * .6); image-rendering: pixelated; }
+.talon-qr b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: calc(var(--alto) * .075); letter-spacing: 3px; color: var(--morado-osc); line-height: 1; }
+.talon-qr span { font-size: calc(var(--alto) * .032); color: var(--gris); }
+.bol-otro { margin-top: 2px; border: 0; background: var(--lila-claro); color: var(--morado); border-radius: 999px; padding: 4px 12px; font-size: calc(var(--alto) * .034); font-weight: 600; }
+.talon-vacio { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: calc(var(--alto) * .038); color: var(--gris-2); }
+.talon-falta { width: calc(var(--alto) * .38); height: calc(var(--alto) * .38); border-radius: 50%; border: 3px dashed #B6A98F; display: flex; align-items: center; justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: calc(var(--alto) * .16); color: #9C8F75; }
+.boleto-cerrar { position: absolute; top: -12px; right: -12px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35); z-index: 2; }
+.boleto-datos .dato-nombre { flex: 1; }
+.boleto-datos .dato-nombre b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; }
+.boleto-datos .dato-fecha { flex-shrink: 0; margin-right: calc(var(--alto) * .3); }

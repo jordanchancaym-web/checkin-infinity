@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="pasaporte.css?v=7">
+<link rel="stylesheet" href="pasaporte.css?v=8">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="pasaporte.js?v=7" defer></script>
+<script src="pasaporte.js?v=8" defer></script>
 </head>
 <body>
 <!-- Cargando / error -->
@@ -82,7 +82,10 @@
     <div class="contenido">
       <button id="botonQR" class="tarjeta tarjeta-qr" type="button">
         <canvas id="qrMini" width="58" height="58" aria-hidden="true"></canvas>
-        <span class="tarjeta-textos"><b>Tu QR para el check-in</b><span>Muéstraselo al guía el día del viaje</span></span>
+        <span id="qrSinViaje" class="icono-boleto oculto" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#5018D8"></path></svg>
+        </span>
+        <span class="tarjeta-textos"><b>Tu QR para el check-in</b><span id="qrSub">Muéstraselo al guía el día del viaje</span></span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5018D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
       </button>
       <button id="botonWallet" class="boton-wallet oculto" type="button">
@@ -136,15 +139,49 @@
   </nav>
 </section>
 
-<!-- QR grande -->
-<div id="hojaQR" class="velo oculto" role="dialog" aria-label="Tu QR para el check-in">
-  <div class="hoja-qr">
-    <span class="etiqueta oscura">CHECK-IN</span>
-    <canvas id="qrGrande" width="260" height="260" aria-label="Código QR del pasaporte"></canvas>
-    <b id="qrId"></b>
-    <span id="qrNombre"></span>
-    <p class="nota">Sube el brillo de la pantalla para que el guía lo lea al primer intento.</p>
-    <button id="cerrarQR" class="boton" type="button">Listo</button>
+<!-- Pase de abordar: el QR para el check-in, a pantalla completa y en horizontal -->
+<div id="hojaQR" class="boleto-velo oculto" role="dialog" aria-label="Tu pase de abordar para el check-in">
+  <div class="boleto-giro">
+    <div class="boleto">
+      <div class="boleto-main">
+        <div class="boleto-cabeza">
+          <img src="logo.png" alt="Explore it Travel Agency" class="boleto-logo">
+          <span>PASE DE ABORDAR</span>
+        </div>
+        <div id="boletoLleno" class="boleto-cuerpo">
+          <div class="boleto-ruta">
+            <div class="punto"><small>DESDE</small><b>GYE</b><span id="bolOrigenTxt">Shell · WTC</span></div>
+            <div class="linea"><i></i><span id="bolIcono"></span><i></i></div>
+            <div class="punto der"><small>HACIA</small><b id="bolCodigo"></b><span id="bolDestino"></span></div>
+          </div>
+          <div class="boleto-datos">
+            <div class="dato-nombre"><small>PASAJERO</small><b id="qrNombre"></b></div>
+            <div class="dato-fecha"><small>FECHA</small><b id="bolFecha"></b></div>
+          </div>
+          <img id="bolSello" class="bol-sello oculto" alt="">
+        </div>
+        <div id="boletoVacio" class="boleto-cuerpo boleto-sin-viaje oculto">
+          <b>Aún no has planeado ningún viaje</b>
+          <span>Cuando reserves, aquí aparece tu pase de abordar con el QR para el check-in.</span>
+          <button id="verAventuras" class="boton" type="button">¿Te gustaría ver las aventuras disponibles?</button>
+        </div>
+      </div>
+      <div class="boleto-talon">
+        <div id="talonQR" class="talon-qr">
+          <canvas id="qrGrande" width="520" height="520" aria-label="Código QR para el check-in"></canvas>
+          <b id="qrId"></b>
+          <span>Muéstraselo al guía · sube el brillo</span>
+          <button id="bolOtro" class="bol-otro oculto" type="button"></button>
+        </div>
+        <div id="talonVacio" class="talon-vacio oculto">
+          <div class="talon-falta">?</div>
+          <span>Tu próximo sello</span>
+        </div>
+      </div>
+      <button id="cerrarQR" class="boleto-cerrar" type="button" aria-label="Cerrar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#24105E" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
   </div>
 </div>
 <!-- Foto de perfil: recortar en círculo -->
