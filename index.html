@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#5018D8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Check-in">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Check-in Infinity</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilos.css">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha256-vEDIoVGWI2sjFNsIVvcsoLSZgM1UE7jIUqc0n1/uCFk=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Check-in Infinity Travel Pass</h1>
+  <div class="sub"><span id="quien">Explore It · 2027</span><button id="salir" class="oculto" type="button">Salir</button></div>
+</header>
+
+<main>
+  <div id="error" class="aviso error oculto" role="alert"></div>
+
+  <!-- 1. PIN del guía -->
+  <section id="pantallaPin" class="card oculto">
+    <label for="pin">PIN del guía</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••" maxlength="32">
+    <button id="entrar" class="btn primario mt" type="button">Entrar</button>
+  </section>
+
+  <!-- 2. Salida + escaneo -->
+  <section id="pantallaEscaneo" class="oculto">
+    <div class="card">
+      <label for="salida">Salida de hoy</label>
+      <select id="salida"></select>
+      <div id="sinSalidas" class="aviso info arriba oculto">No hay salidas cerca de hoy en la pestaña «Salidas» de la hoja. Agrégala ahí y vuelve a entrar.</div>
+    </div>
+    <div class="card">
+      <button id="escanear" class="btn primario" type="button">📷 Escanear el QR del socio</button>
+      <button id="tomarFoto" class="enlace" type="button">¿No abre la cámara? Toma una foto del QR</button>
+      <input id="foto" type="file" accept="image/*" capture="environment" class="oculto">
+      <div class="o">o escribe el código que sale debajo del QR</div>
+      <div class="fila">
+        <input id="codigo" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" placeholder="ITP27-003 o solo 3" maxlength="60">
+        <button id="buscar" class="btn secundario" type="button">Buscar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Socio encontrado -->
+  <section id="pantallaSocio" class="card oculto">
+    <p class="socio-nombre" id="sNombre"></p>
+    <div class="socio-codigo"><span id="sCodigo"></span><span id="sEstado" class="estado"></span></div>
+    <div class="chips">
+      <span class="chip" id="sViajes"></span>
+      <span class="chip" id="sInter"></span>
+      <span class="chip" id="sInvitados"></span>
+    </div>
+    <div id="sYa" class="aviso info arriba oculto"></div>
+    <div class="contador">
+      <div><label class="sin-margen">Acompañantes con 10 %</label><small>Solo si viajan con el socio</small></div>
+      <div class="ctrl"><button id="menos" type="button" aria-label="Quitar acompañante">−</button><span class="n" id="acomp">0</span><button id="mas" type="button" aria-label="Sumar acompañante">+</button></div>
+    </div>
+    <button id="registrar" class="btn primario" type="button">Registrar viaje</button>
+    <button id="otro" class="btn secundario" type="button">Cancelar</button>
+  </section>
+
+  <!-- 4. Listo -->
+  <section id="pantallaExito" class="card exito oculto">
+    <div class="icono">✅</div>
+    <h2>¡Viaje registrado!</h2>
+    <p id="eTexto"></p>
+    <div class="grande" id="eNumero"></div>
+    <p id="eDetalle"></p>
+    <p class="chico">Le llega la notificación a su Wallet en unos segundos.</p>
+    <button id="siguiente" class="btn primario mt" type="button">Escanear otro socio</button>
+    <button id="deshacer" class="btn peligro" type="button">Deshacer este registro</button>
+  </section>
+</main>
+
+<!-- Cámara en vivo -->
+<div id="camara" class="camara oculto">
+  <video id="video" playsinline muted></video>
+  <div class="marco" aria-hidden="true"></div>
+  <p class="camara-texto">Apunta al QR del pase</p>
+  <button id="cerrarCamara" class="btn secundario camara-cerrar" type="button">Cancelar</button>
+</div>
+
+<div id="cargando" class="cargando oculto"><div id="cargandoTexto">Un momento…</div></div>
+<canvas id="lienzo" class="oculto"></canvas>
+<noscript><p class="aviso error">Esta página necesita JavaScript.</p></noscript>
+</body>
+</html>
