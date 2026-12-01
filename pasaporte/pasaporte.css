@@ -241,8 +241,8 @@ body.quieto { overflow: hidden; }
 .boleto-main { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 22px 0 0 22px; overflow: hidden; }
 .boleto-cabeza { flex-shrink: 0; height: calc(var(--alto) * .2); padding: 0 calc(var(--alto) * .07); display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: linear-gradient(160deg, var(--morado-osc) 0%, var(--morado) 100%); color: #fff; }
-.boleto-logo { height: calc(var(--alto) * .1); width: auto; }
-.boleto-cabeza span { font-size: calc(var(--alto) * .036); font-weight: 600; letter-spacing: 4px; color: var(--lila); white-space: nowrap; margin-right: calc(var(--alto) * .08); }
+.boleto-logo { height: calc(var(--alto) * .085); width: auto; flex-shrink: 0; }
+.boleto-cabeza span { font-size: calc(var(--alto) * .031); font-weight: 600; letter-spacing: 3px; color: var(--lila); white-space: nowrap; margin-left: auto; }
 .boleto-cuerpo { position: relative; flex: 1; min-height: 0; padding: calc(var(--alto) * .06) calc(var(--alto) * .07); display: flex; flex-direction: column; justify-content: space-between; }
 .boleto-ruta { display: flex; align-items: center; gap: calc(var(--alto) * .04); }
 .punto { display: flex; flex-direction: column; min-width: 0; }
@@ -261,7 +261,7 @@ body.quieto { overflow: hidden; }
 .boleto-sin-viaje span { font-size: calc(var(--alto) * .04); color: var(--gris); max-width: 46ch; }
 .boleto-sin-viaje .boton { align-self: flex-start; width: auto; padding: calc(var(--alto) * .035) calc(var(--alto) * .06); font-size: calc(var(--alto) * .042); }
 /* Talón con el QR, separado por la línea de corte y sus dos muescas */
-.boleto-talon { position: relative; flex-shrink: 0; width: calc(var(--alto) * .86); border-left: 2px dashed #CBBE9F; border-radius: 0 22px 22px 0; background: #fff;
+.boleto-talon { position: relative; flex-shrink: 0; width: calc(var(--alto) * .78); border-left: 2px dashed #CBBE9F; border-radius: 0 22px 22px 0; background: #fff;
   display: flex; align-items: center; justify-content: center; }
 .boleto-talon::before, .boleto-talon::after { content: ''; position: absolute; left: -13px; width: 24px; height: 24px; border-radius: 50%; background: #1C1240; }
 .boleto-talon::before { top: -12px; } .boleto-talon::after { bottom: -12px; }
