@@ -109,9 +109,34 @@
     $('pNivel').textContent = d.nivel.num ? 'Nivel ' + d.nivel.num + ' · ' + d.nivel.nombre : 'Viajero nuevo';
     $('pViajes').textContent = d.viajes; $('pSellos').textContent = d.coleccion; $('pTotal').textContent = '/' + d.total;
     $('pPaises').textContent = d.paises; $('pPaisesTxt').textContent = d.paises === 1 ? 'país' : 'países';
-    pintarPremioCercano(); pintarSellos(); pintarViajes(); pintarPremios();
+    pintarPremioCercano(); pintarSellos(); pintarViajes(); pintarPremios(); pintarWallet();
     dibujarQR($('qrMini'), d.id);
   }
+
+  /* ---------- pase de Wallet (se crea solo cuando el viajero lo pide) ---------- */
+  var SISTEMA = (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+    ? 'apple' : (/Android/i.test(navigator.userAgent) ? 'google' : '');
+  function textoWallet() {
+    if (datos && datos.wallet) return 'Ver mi pase de Wallet';
+    return SISTEMA === 'apple' ? 'Agregar a Apple Wallet' : (SISTEMA === 'google' ? 'Agregar a Google Wallet' : 'Agregar a mi Wallet');
+  }
+  function pintarWallet() { $('walletTexto').textContent = textoWallet(); mostrar('botonWallet', true); }
+  $('botonWallet').addEventListener('click', function () {
+    var b = $('botonWallet'), err = $('walletError');
+    if (b.disabled) return;
+    err.classList.add('oculto');
+    b.disabled = true; $('walletTexto').textContent = 'Preparando tu pase…';
+    llamar('wallet', token).then(function (r) {
+      datos.wallet = true;
+      var destino = (SISTEMA === 'apple' && r.apple) || (SISTEMA === 'google' && r.google) || r.link;
+      if (!/^https:\/\/(api|app)\.epasscard\.com\//.test(String(destino || ''))) throw nuevoError('No se pudo abrir tu pase. Intenta otra vez.');
+      window.location.href = destino;
+    }).catch(function (e) {
+      err.textContent = e.message; err.classList.remove('oculto');
+    }).finally(function () {
+      b.disabled = false; $('walletTexto').textContent = textoWallet();
+    });
+  });
 
   function pintarPremioCercano() {
     var caja = $('tarjetaPremio'); vaciar(caja);
