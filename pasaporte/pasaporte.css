@@ -229,16 +229,16 @@ body.quieto { overflow: hidden; }
 /* Pase de abordar (QR para el check-in): pantalla completa, en horizontal.
    Con el celular vertical se gira 90°, así el viajero solo voltea el celular. */
 .boleto-velo { position: fixed; inset: 0; z-index: 40; background: #1C1240; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.boleto-giro { --alto: min(calc(100vh - 32px), 440px); flex-shrink: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh;
+.boleto-giro { --alto: min(calc(100vh - 24px), 440px); flex-shrink: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh;
   display: flex; align-items: center; justify-content: center;
-  padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); }
+  padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left)); }
 @media (orientation: portrait) {
-  .boleto-giro { --alto: min(calc(100vw - 32px), 440px); width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; transform: rotate(90deg);
-    padding: 16px calc(16px + env(safe-area-inset-bottom)) 16px calc(16px + env(safe-area-inset-top)); }
+  .boleto-giro { --alto: min(calc(100vw - 24px), 440px); width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; transform: rotate(90deg);
+    padding: 12px max(12px, env(safe-area-inset-bottom)) 12px max(12px, env(safe-area-inset-top)); }
 }
 .boleto { position: relative; display: flex; width: 100%; max-width: calc(var(--alto) * 2.5); height: var(--alto); border-radius: 22px; background: var(--crema);
   box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
-.boleto-main { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 22px 0 0 22px; overflow: hidden; }
+.boleto-main { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 22px 0 0 22px; overflow: hidden; container-type: inline-size; }
 .boleto-cabeza { flex-shrink: 0; height: calc(var(--alto) * .2); padding: 0 calc(var(--alto) * .07); display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: linear-gradient(160deg, var(--morado-osc) 0%, var(--morado) 100%); color: #fff; }
 .boleto-logo { height: calc(var(--alto) * .085); width: auto; flex-shrink: 0; }
@@ -278,3 +278,8 @@ body.quieto { overflow: hidden; }
 .boleto-datos .dato-nombre { flex: 1; }
 .boleto-datos .dato-nombre b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; }
 .boleto-datos .dato-fecha { flex-shrink: 0; margin-right: calc(var(--alto) * .3); }
+/* La cabecera se ajusta al largo real del boleto (en iPhone la barra de estado y la rayita de abajo le quitan espacio) */
+@supports (width: 1cqw) {
+  .boleto-logo { height: min(calc(var(--alto) * .085), 7cqw); }
+  .boleto-cabeza span { font-size: min(calc(var(--alto) * .031), 2.5cqw); letter-spacing: min(3px, .45cqw); }
+}
