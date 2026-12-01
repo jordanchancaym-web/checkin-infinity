@@ -47,10 +47,10 @@
   function estado(texto) { if (texto) { $('estadoTexto').textContent = texto; mostrar('estado', true); } else mostrar('estado', false); }
 
   function nuevoError(m, c) { var e = new Error(m); e.codigo = c || ''; return e; }
-  function llamar(fn) {
-    var args = Array.prototype.slice.call(arguments, 1);
+  function llamar(fn) { return llamarCon(fn, Array.prototype.slice.call(arguments, 1), 30000); }
+  function llamarCon(fn, args, ms) {
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    var reloj = ctrl ? setTimeout(function () { ctrl.abort(); }, 30000) : null;
+    var reloj = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : null;
     return fetch(API_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ fn: fn, args: args }), credentials: 'omit', cache: 'no-store', redirect: 'follow',
@@ -105,6 +105,7 @@
     $('pNombre').textContent = d.nombre; $('qrNombre').textContent = d.nombre;
     $('vNombre').textContent = d.nombre; $('rNombre').textContent = d.nombre;
     $('pIniciales').textContent = iniciales(d.nombre);
+    pintarAvatar();
     $('pNivel').textContent = d.nivel.num ? 'Nivel ' + d.nivel.num + ' · ' + d.nivel.nombre : 'Viajero nuevo';
     $('pViajes').textContent = d.viajes; $('pSellos').textContent = d.coleccion; $('pTotal').textContent = '/' + d.total;
     $('pPaises').textContent = d.paises; $('pPaisesTxt').textContent = d.paises === 1 ? 'país' : 'países';
@@ -143,7 +144,9 @@
       if (s.ganado) {
         var img = el('img', { attrs: { src: s.img, alt: 'Sello ' + s.nombre, loading: 'lazy' }, estilo: { '--r': giro(s.clave) + 'deg', transform: 'rotate(' + giro(s.clave) + 'deg)' } });
         if (vistos.indexOf(s.clave) < 0) img.className = 'sello-nuevo';
-        celda = el('div', { clase: 'celda' }, [img, el('span', { clase: 'fecha', texto: fechaBonita(s.fecha) + (s.veces > 1 ? ' · x' + s.veces : '') })]);
+        celda = el('button', { clase: 'celda', attrs: { type: 'button', 'aria-label': 'Ver los recuerdos de ' + s.nombre } },
+          [img, el('span', { clase: 'fecha', texto: fechaBonita(s.fecha) + (s.veces > 1 ? ' · x' + s.veces : '') })]);
+        celda.addEventListener('click', function () { abrirRecuerdo(s); });
       } else {
         celda = el('div', { clase: 'celda' }, [el('div', { clase: 'falta', texto: '?' }), el('span', { clase: 'nombre', texto: s.nombre })]);
       }
@@ -204,6 +207,430 @@
       ])]));
     });
   }
+
+  /* ---------- fotos y videos en el Drive de Explore It ---------- */
+  var IMG_DRIVE = 'https://lh3.googleusercontent.com/d/';
+  function urlImagen(id, ancho) { return IMG_DRIVE + encodeURIComponent(id) + '=w' + ancho; }
+  function urlVideo(id) { return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview'; }
+  var MAX_VIDEO = 1024 * 1024 * 1024;
+
+  var relojAviso = null;
+  function aviso(texto, ms) {
+    var a = $('aviso'); a.textContent = texto; mostrar('aviso', true);
+    clearTimeout(relojAviso); relojAviso = setTimeout(function () { mostrar('aviso', false); }, ms || 3500);
+  }
+
+  function cargarImagen(archivo) {
+    return new Promise(function (ok, mal) {
+      var url = URL.createObjectURL(archivo), im = new Image();
+      im.onload = function () { im.__url = url; ok(im); };
+      im.onerror = function () { URL.revokeObjectURL(url); mal(nuevoError('No pude abrir esa foto. Prueba con otra.')); };
+      im.src = url;
+    });
+  }
+  function soltarImagen(im) { if (im && im.__url) { URL.revokeObjectURL(im.__url); im.__url = ''; } }
+
+  /** Fotos a 2.048 px (JPEG 0,86): se ven igual en el celular y suben mucho más rápido. */
+  function prepararFoto(archivo) {
+    if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(archivo.type)) return Promise.resolve(archivo);
+    return cargarImagen(archivo).then(function (im) {
+      var w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, 2048 / Math.max(w, h));
+      if (k === 1 && /jpe?g/i.test(archivo.type) && archivo.size <= 2500000) { soltarImagen(im); return archivo; }
+      var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      return new Promise(function (ok) {
+        c.toBlob(function (b) { soltarImagen(im); ok(b && b.size ? b : archivo); }, 'image/jpeg', 0.86);
+      });
+    }).catch(function () { return archivo; });
+  }
+
+  /* Subida: directo del celular a Google Drive con el link de un solo uso; si el navegador no deja, por trozos. */
+  var modoTrozos = leer('modoSubida') === 'trozos';
+  function putDirecto(url, blob, mime, progreso) {
+    return new Promise(function (ok, mal) {
+      var x = new XMLHttpRequest();
+      x.open('PUT', url);
+      x.setRequestHeader('Content-Type', mime);
+      x.upload.onprogress = function (e) { if (e.lengthComputable) progreso(e.loaded / e.total); };
+      x.onload = function () {
+        if (x.status === 200 || x.status === 201) {
+          var id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch (e) { id = ''; }
+          ok(id);
+        } else { var e = new Error('http ' + x.status); e.red = false; mal(e); }
+      };
+      x.onerror = x.onabort = x.ontimeout = function () { var e = new Error('red'); e.red = true; mal(e); };
+      x.send(blob);
+    });
+  }
+  function enBase64(blob) {
+    return new Promise(function (ok, mal) {
+      var fr = new FileReader();
+      fr.onload = function () { var s = String(fr.result); ok(s.slice(s.indexOf(',') + 1)); };
+      fr.onerror = function () { mal(nuevoError('No pude leer el archivo.')); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  function porTrozos(s, blob, progreso) {
+    var total = blob.size, pos = 0;
+    function paso() {
+      var fin = Math.min(pos + s.trozo, total);
+      return enBase64(blob.slice(pos, fin))
+        .then(function (b64) { return llamarCon('subirTrozo', [token, s.subida, pos, b64], 120000); })
+        .then(function (r) {
+          pos = fin; progreso(pos / total);
+          if (r.listo) return r.item;
+          if (pos >= total) throw nuevoError('La subida no terminó. Intenta otra vez.');
+          return paso();
+        });
+    }
+    return paso();
+  }
+  function subirArchivo(blob, tipo, clave, nombre, progreso) {
+    var mime = String(blob.type || '').toLowerCase() || (tipo === 'video' ? 'video/mp4' : 'image/jpeg');
+    progreso = progreso || function () {};
+    function inicio() { return llamar('subirInicio', token, clave || '', tipo, mime, blob.size, String(nombre || 'archivo').slice(0, 80)); }
+    function trozos(guardarModo) {
+      progreso(0);
+      return inicio().then(function (s) { return porTrozos(s, blob, progreso); })
+        .then(function (item) { if (guardarModo) { modoTrozos = true; guardar('modoSubida', 'trozos'); } return item; });
+    }
+    if (modoTrozos) return trozos(false);
+    return inicio().then(function (s) {
+      var falloDeRed = false;
+      return putDirecto(s.url, blob, mime, progreso)
+        .then(function (id) { return llamar('subirFin', token, s.subida, id || ''); })
+        .catch(function (e) {
+          falloDeRed = !!(e && e.red);
+          // Quizás sí subió y el navegador no dejó leer la respuesta: se busca por nombre.
+          return llamar('subirFin', token, s.subida, '').catch(function () { return trozos(falloDeRed); });
+        });
+    });
+  }
+
+  /* ---------- foto de perfil (el «+» como en Instagram) ---------- */
+  var fotoLocal = '';
+  function pintarAvatar() {
+    var f = $('pFoto'), src = fotoLocal || (datos && datos.foto ? urlImagen(datos.foto, 400) : '');
+    if (src) { if (f.getAttribute('src') !== src) f.src = src; mostrar('pFoto', true); mostrar('pIniciales', false); }
+    else { mostrar('pFoto', false); mostrar('pIniciales', true); }
+  }
+  $('pFoto').addEventListener('error', function () { mostrar('pFoto', false); mostrar('pIniciales', true); });
+  $('pAvatar').addEventListener('click', function () { $('archivoPerfil').click(); });
+
+  var rec0 = { img: null, zoom: 1, x: 0, y: 0, arrastre: null };
+  function dibujarRecorte() {
+    var c = $('recorte'), ctx = c.getContext('2d'), L = c.width, im = rec0.img;
+    if (!im) return;
+    var k = Math.max(L / im.naturalWidth, L / im.naturalHeight) * rec0.zoom;
+    var w = im.naturalWidth * k, h = im.naturalHeight * k, mx = (w - L) / 2, my = (h - L) / 2;
+    rec0.x = Math.max(-mx, Math.min(mx, rec0.x)); rec0.y = Math.max(-my, Math.min(my, rec0.y));
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, L, L);
+    ctx.drawImage(im, (L - w) / 2 + rec0.x, (L - h) / 2 + rec0.y, w, h);
+  }
+  function cerrarRecorte() { mostrar('hojaFoto', false); soltarImagen(rec0.img); rec0.img = null; document.body.classList.remove('quieto'); }
+  $('archivoPerfil').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { aviso('Elige una foto.'); return; }
+    cargarImagen(f).then(function (im) {
+      soltarImagen(rec0.img);
+      rec0.img = im; rec0.zoom = 1; rec0.x = 0; rec0.y = 0; $('zoom').value = 1;
+      mostrar('fotoError', false); mostrar('hojaFoto', true); document.body.classList.add('quieto');
+      dibujarRecorte();
+    }).catch(function (e) { aviso(e.message); });
+  });
+  $('zoom').addEventListener('input', function () { rec0.zoom = parseFloat(this.value) || 1; dibujarRecorte(); });
+  $('recorte').addEventListener('pointerdown', function (e) {
+    rec0.arrastre = { x: e.clientX, y: e.clientY }; try { this.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  $('recorte').addEventListener('pointermove', function (e) {
+    if (!rec0.arrastre) return;
+    var k = this.width / this.getBoundingClientRect().width;
+    rec0.x += (e.clientX - rec0.arrastre.x) * k; rec0.y += (e.clientY - rec0.arrastre.y) * k;
+    rec0.arrastre = { x: e.clientX, y: e.clientY }; dibujarRecorte();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (t) { $('recorte').addEventListener(t, function () { rec0.arrastre = null; }); });
+  $('fotoOtra').addEventListener('click', function () { $('archivoPerfil').click(); });
+  $('hojaFoto').addEventListener('click', function (e) { if (e.target === $('hojaFoto') && !$('fotoUsar').disabled) cerrarRecorte(); });
+  $('fotoUsar').addEventListener('click', function () {
+    var b = $('fotoUsar'); b.disabled = true; b.textContent = 'Subiendo…'; mostrar('fotoError', false);
+    $('recorte').toBlob(function (blob) {
+      if (!blob) { b.disabled = false; b.textContent = 'Usar esta foto'; return; }
+      subirArchivo(blob, 'perfil', '', 'perfil.jpg', function (p) { b.textContent = 'Subiendo… ' + Math.round(p * 100) + ' %'; })
+        .then(function (r) {
+          datos.foto = r.foto;
+          if (fotoLocal) URL.revokeObjectURL(fotoLocal);
+          fotoLocal = URL.createObjectURL(blob);
+          pintarAvatar(); cerrarRecorte(); aviso('¡Listo! Ya tienes foto en tu pasaporte.');
+        })
+        .catch(function (e) { $('fotoError').textContent = e.message || 'No se pudo subir. Intenta otra vez.'; mostrar('fotoError', true); })
+        .finally(function () { b.disabled = false; b.textContent = 'Usar esta foto'; });
+    }, 'image/jpeg', 0.88);
+  });
+
+  /* ---------- recuerdos de cada sello ---------- */
+  var rec = null;            // { sello, datos, tab }
+  var memoria = {};          // recuerdos ya cargados, por sello
+  var cola = [];             // archivos subiendo (siguen aunque se cierre la hoja)
+  var subiendo = false;
+  var peli = { reloj: null, i: 0 };
+  var MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  function abrirRecuerdo(s) {
+    rec = { sello: s, datos: memoria[s.clave] || null, tab: 'album' };
+    var img = $('recSello'); img.src = s.img; img.alt = 'Sello ' + s.nombre; img.style.transform = 'rotate(' + giro(s.clave) + 'deg)';
+    $('recN').textContent = 'SELLO'; $('recNombre').textContent = s.nombre; $('recFecha').textContent = fechaBonita(s.fecha);
+    $('recCargando').textContent = 'Abriendo tus recuerdos…';
+    mostrar('hojaRecuerdo', true); document.body.classList.add('quieto');
+    $('hojaRecuerdo').querySelector('.rec-contenido').scrollTop = 0;
+    if (rec.datos) { rec.tab = rec.datos.album.length ? 'album' : 'mias'; pintarRecuerdo(); }
+    else { pararPelicula(); mostrar('recPelicula', false); vaciar($('recGrid')); $('recNota').textContent = ''; mostrar('recCargando', true); }
+    llamar('recuerdos', token, s.clave).then(function (r) {
+      memoria[s.clave] = r;
+      if (!rec || rec.sello !== s) return;
+      var primeraVez = !rec.datos;
+      rec.datos = r;
+      if (primeraVez) rec.tab = r.album.length ? 'album' : 'mias';
+      pintarRecuerdo();
+    }).catch(function (e) {
+      if (rec && rec.sello === s && !rec.datos) $('recCargando').textContent = e.message;
+    });
+  }
+  function cerrarRecuerdo() {
+    pararPelicula(); mostrar('hojaRecuerdo', false); rec = null; document.body.classList.remove('quieto');
+  }
+  $('recCerrar').addEventListener('click', cerrarRecuerdo);
+  $('hojaRecuerdo').addEventListener('click', function (e) { if (e.target === $('hojaRecuerdo')) cerrarRecuerdo(); });
+  $('recTabAlbum').addEventListener('click', function () { if (rec && rec.datos) { rec.tab = 'album'; pintarRecuerdo(); } });
+  $('recTabMias').addEventListener('click', function () { if (rec && rec.datos) { rec.tab = 'mias'; pintarRecuerdo(); } });
+
+  function pendientesDe(clave) { return cola.filter(function (u) { return u.clave === clave && u.estado !== 'listo'; }); }
+
+  function pintarRecuerdo() {
+    var r = rec.datos;
+    mostrar('recCargando', false);
+    $('recN').textContent = 'SELLO N.º ' + r.n;
+    var ultima = r.visitas[r.visitas.length - 1] || {};
+    $('recFecha').textContent = fechaBonita(ultima.fecha) + (ultima.guia ? ' · Guía: ' + ultima.guia : '') +
+      (r.visitas.length > 1 ? ' · ' + r.visitas.length + ' visitas' : '');
+    $('recTabAlbum').textContent = 'Del viaje · ' + r.album.length;
+    $('recTabMias').textContent = 'Mías · ' + r.mias.length;
+    $('recTabAlbum').classList.toggle('activo', rec.tab === 'album');
+    $('recTabMias').classList.toggle('activo', rec.tab === 'mias');
+    pintarPelicula(); pintarGrid();
+  }
+
+  function mosaico(item, lista, i, esMia) {
+    var b = el('button', { clase: 'mosaico', attrs: { type: 'button', 'aria-label': item.tipo === 'video' ? 'Ver video' : 'Ver foto' } });
+    var src = item.local || (item.tipo === 'video' ? urlImagen(item.id, 360) : urlImagen(item.id, 360));
+    if (src) {
+      var img = el('img', { attrs: { src: src, alt: '', loading: 'lazy' } });
+      img.addEventListener('error', function () { b.classList.add('sin-mini'); img.remove(); });
+      b.appendChild(img);
+    } else b.classList.add('sin-mini');
+    if (item.tipo === 'video') b.appendChild(el('span', { clase: 'icono-video' }, [svg('M8 5.5v13l11-6.5z', '#FFFFFF', 12)]));
+    b.addEventListener('click', function () { abrirVisor(lista, i, esMia); });
+    return b;
+  }
+
+  function mosaicoSubiendo(u) {
+    var b = el('div', { clase: 'mosaico' + (u.local ? '' : ' sin-mini'), attrs: { 'data-subida': u.uid } });
+    if (u.local) b.appendChild(el('img', { attrs: { src: u.local, alt: '' } }));
+    else if (u.tipo === 'video') b.appendChild(el('span', { clase: 'icono-video' }, [svg('M8 5.5v13l11-6.5z', '#FFFFFF', 12)]));
+    var capa = el('div', { clase: 'capa' });
+    b.appendChild(capa);
+    pintarAvance(b, u);
+    if (u.estado === 'error') {
+      b.setAttribute('role', 'button'); b.setAttribute('tabindex', '0');
+      b.addEventListener('click', function () { u.estado = 'espera'; u.error = ''; u.avance = 0; pintarGrid(); procesarCola(); });
+    }
+    return b;
+  }
+  function pintarAvance(b, u) {
+    var capa = b.querySelector('.capa'); vaciar(capa);
+    if (u.estado === 'error') {
+      capa.className = 'capa error';
+      capa.appendChild(el('span', { texto: 'No se subió' }));
+      capa.appendChild(el('small', { texto: (u.error || '') + ' Toca para reintentar.' }));
+      return;
+    }
+    capa.className = 'capa';
+    capa.appendChild(el('span', { texto: u.estado === 'espera' ? 'En cola' : (u.estado === 'preparando' ? 'Preparando…' : Math.round(u.avance * 100) + ' %') }));
+    var barra = el('div', { clase: 'barra-avance' }, [el('i', { estilo: { width: Math.round(u.avance * 100) + '%' } })]);
+    capa.appendChild(barra);
+  }
+
+  function pintarGrid() {
+    var grid = $('recGrid'); vaciar(grid);
+    var r = rec.datos, nota = $('recNota');
+    nota.className = 'rec-nota';
+    if (rec.tab === 'album') {
+      r.album.forEach(function (it, i) { grid.appendChild(mosaico(it, r.album, i, false)); });
+      nota.textContent = r.album.length
+        ? 'Fotos y videos del equipo de Explore It, solo para los viajeros de esta salida.'
+        : 'Cuando Explore It suba las fotos y videos de esta salida, van a aparecer aquí.';
+      return;
+    }
+    var subir = el('button', { clase: 'subir', attrs: { type: 'button' } }, [svg('M12 5v14|M5 12h14', '#5018D8', 22), el('span', { texto: 'Subir' })]);
+    subir.addEventListener('click', function () { $('archivoRecuerdos').click(); });
+    grid.appendChild(subir);
+    pendientesDe(rec.sello.clave).forEach(function (u) { grid.appendChild(mosaicoSubiendo(u)); });
+    var mias = r.mias.slice().reverse();
+    mias.forEach(function (it, i) { grid.appendChild(mosaico(it, mias, i, true)); });
+    if (pendientesDe(rec.sello.clave).some(function (u) { return u.estado !== 'error'; })) {
+      nota.className = 'rec-nota importante';
+      nota.textContent = 'Subiendo… no cierres esta página hasta que termine.';
+    } else {
+      nota.textContent = 'Sube tus fotos y videos de este viaje. Se guardan en Explore It y solo se ven desde tu pasaporte.';
+    }
+  }
+
+  $('archivoRecuerdos').addEventListener('change', function () {
+    var archivos = Array.prototype.slice.call(this.files || []); this.value = '';
+    if (!rec || !archivos.length) return;
+    var clave = rec.sello.clave, grandes = 0;
+    archivos.forEach(function (f) {
+      var esVideo = /^video\//.test(f.type);
+      if (!esVideo && !/^image\//.test(f.type)) return;
+      if (esVideo && f.size > MAX_VIDEO) { grandes++; return; }
+      cola.push({ uid: 'u' + Date.now() + '-' + Math.random().toString(36).slice(2), archivo: f, tipo: esVideo ? 'video' : 'foto',
+                  clave: clave, avance: 0, estado: 'espera', local: esVideo ? '' : URL.createObjectURL(f) });
+    });
+    if (grandes) aviso(grandes === 1 ? 'Un video pesa más de 1 GB: recórtalo y vuelve a subirlo.' : grandes + ' videos pesan más de 1 GB: recórtalos y vuelve a subirlos.', 5000);
+    rec.tab = 'mias'; pintarRecuerdo(); procesarCola();
+  });
+
+  function actualizarSubida(u) {
+    if (!rec || rec.sello.clave !== u.clave || rec.tab !== 'mias') return;
+    var b = $('recGrid').querySelector('[data-subida="' + u.uid + '"]');
+    if (b) pintarAvance(b, u);
+  }
+  function procesarCola() {
+    if (subiendo) return;
+    var u = cola.filter(function (x) { return x.estado === 'espera'; })[0];
+    if (!u) return;
+    subiendo = true; u.estado = 'preparando'; actualizarSubida(u);
+    var listo = u.tipo === 'foto' ? prepararFoto(u.archivo) : Promise.resolve(u.archivo);
+    listo.then(function (blob) {
+      u.estado = 'subiendo'; actualizarSubida(u);
+      var nombre = String(u.archivo.name || (u.tipo === 'video' ? 'video.mp4' : 'foto.jpg'));
+      if (blob !== u.archivo) nombre = nombre.replace(/\.[a-z0-9]{2,5}$/i, '') + '.jpg';
+      return subirArchivo(blob, u.tipo, u.clave, nombre, function (p) { u.avance = p; actualizarSubida(u); });
+    }).then(function (item) {
+      u.estado = 'listo';
+      item.local = u.local;
+      var m = memoria[u.clave];
+      if (m && !m.mias.some(function (x) { return x.id === item.id; })) m.mias.push(item);
+      if (rec && rec.sello.clave === u.clave && rec.datos && rec.datos !== m && !rec.datos.mias.some(function (x) { return x.id === item.id; })) rec.datos.mias.push(item);
+    }).catch(function (e) {
+      u.estado = 'error'; u.error = (e && e.message) || 'Se cortó la subida.';
+    }).finally(function () {
+      subiendo = false;
+      if (rec && rec.sello.clave === u.clave && rec.datos) pintarRecuerdo();
+      var quedan = cola.filter(function (x) { return x.estado === 'espera'; }).length;
+      if (!quedan && !cola.some(function (x) { return x.estado === 'error'; }) && cola.length) aviso('¡Listo! Tus recuerdos ya están en tu pasaporte.');
+      if (!quedan) cola = cola.filter(function (x) { return x.estado !== 'listo'; });
+      procesarCola();
+    });
+  }
+  window.addEventListener('beforeunload', function (e) {
+    if (cola.some(function (u) { return u.estado === 'espera' || u.estado === 'preparando' || u.estado === 'subiendo'; })) {
+      e.preventDefault(); e.returnValue = '';
+    }
+  });
+
+  /* «Recuerdo»: diapositivas con zoom suave y fundido, como los recuerdos del iPhone */
+  function fotosDelRecuerdo() {
+    var r = rec.datos;
+    return r.album.concat(r.mias).filter(function (x) { return x.tipo === 'foto'; }).slice(0, 14);
+  }
+  function pintarPelicula() {
+    pararPelicula();
+    var fotos = fotosDelRecuerdo(), cont = $('recDiapos');
+    vaciar(cont);
+    if (!fotos.length) { mostrar('recPelicula', false); return; }
+    mostrar('recPelicula', true);
+    var portada = el('img', { clase: 'inicio', attrs: { src: fotos[0].local || urlImagen(fotos[0].id, 1080), alt: '' } });
+    cont.appendChild(portada);
+    var ultima = rec.datos.visitas[rec.datos.visitas.length - 1] || {}, p = partes(String(ultima.fecha || '').split(' al ')[0]);
+    $('recPelTitulo').textContent = rec.datos.nombre;
+    $('recPelMes').textContent = p ? MESES_LARGOS[p.m - 1] + ' ' + p.a : '';
+    mostrar('recPlay', true); mostrar('recPausa', false);
+  }
+  function pararPelicula() {
+    clearInterval(peli.reloj); peli.reloj = null;
+  }
+  $('recPlay').addEventListener('click', function () {
+    var fotos = fotosDelRecuerdo(), cont = $('recDiapos');
+    vaciar(cont);
+    var imgs = fotos.map(function (f) { var im = el('img', { attrs: { src: f.local || urlImagen(f.id, 1080), alt: '' } }); cont.appendChild(im); return im; });
+    peli.i = 0;
+    var mostrarDiapo = function () {
+      imgs.forEach(function (im, k) { im.classList.toggle('activa', k === peli.i); });
+      if (imgs.length === 1) { imgs[0].classList.remove('activa'); void imgs[0].offsetWidth; imgs[0].classList.add('activa'); }
+      peli.i = (peli.i + 1) % imgs.length;
+    };
+    requestAnimationFrame(mostrarDiapo);
+    peli.reloj = setInterval(mostrarDiapo, 3400);
+    mostrar('recPlay', false); mostrar('recPausa', true);
+  });
+  $('recPausa').addEventListener('click', function () { pintarPelicula(); });
+
+  /* ---------- visor a pantalla completa ---------- */
+  var visor = { lista: [], i: 0, mias: false, toque: null };
+  function abrirVisor(lista, i, esMia) {
+    visor.lista = lista; visor.i = i; visor.mias = esMia;
+    mostrar('visor', true); pintarVisor();
+  }
+  function cerrarVisor() { vaciar($('visorMedio')); mostrar('visor', false); }
+  function pintarVisor() {
+    var it = visor.lista[visor.i], medio = $('visorMedio');
+    vaciar(medio);
+    if (!it) { cerrarVisor(); return; }
+    if (it.tipo === 'video') {
+      medio.appendChild(el('iframe', { attrs: { src: urlVideo(it.id), title: 'Video', allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: '', referrerpolicy: 'no-referrer' } }));
+    } else {
+      var img = el('img', { attrs: { src: it.local || urlImagen(it.id, 2048), alt: 'Foto' } });
+      img.addEventListener('error', function () { if (it.local && img.src !== urlImagen(it.id, 2048)) img.src = urlImagen(it.id, 2048); });
+      medio.appendChild(img);
+    }
+    $('visorCuenta').textContent = (visor.i + 1) + ' de ' + visor.lista.length;
+    $('visorBorrar').classList.toggle('oculto-suave', !visor.mias);
+    mostrar('visorAnt', visor.i > 0); mostrar('visorSig', visor.i < visor.lista.length - 1);
+  }
+  function moverVisor(d) { var n = visor.i + d; if (n >= 0 && n < visor.lista.length) { visor.i = n; pintarVisor(); } }
+  $('visorCerrar').addEventListener('click', cerrarVisor);
+  $('visorAnt').addEventListener('click', function () { moverVisor(-1); });
+  $('visorSig').addEventListener('click', function () { moverVisor(1); });
+  $('visorMedio').addEventListener('touchstart', function (e) { var t = e.changedTouches[0]; visor.toque = { x: t.clientX, y: t.clientY }; }, { passive: true });
+  $('visorMedio').addEventListener('touchend', function (e) {
+    if (!visor.toque) return;
+    var t = e.changedTouches[0], dx = t.clientX - visor.toque.x, dy = t.clientY - visor.toque.y;
+    visor.toque = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) moverVisor(dx < 0 ? 1 : -1);
+    else if (dy > 90 && Math.abs(dy) > Math.abs(dx)) cerrarVisor();
+  });
+  document.addEventListener('keydown', function (e) {
+    if ($('visor').classList.contains('oculto')) return;
+    if (e.key === 'ArrowLeft') moverVisor(-1); else if (e.key === 'ArrowRight') moverVisor(1); else if (e.key === 'Escape') cerrarVisor();
+  });
+  $('visorBorrar').addEventListener('click', function () {
+    var it = visor.lista[visor.i];
+    if (!visor.mias || !it || !rec) return;
+    if (!window.confirm(it.tipo === 'video' ? '¿Eliminar este video de tu pasaporte?' : '¿Eliminar esta foto de tu pasaporte?')) return;
+    var b = $('visorBorrar'); b.disabled = true;
+    llamar('borrarRecuerdo', token, it.id).then(function () {
+      var quitar = function (l) { return l.filter(function (x) { return x.id !== it.id; }); };
+      rec.datos.mias = quitar(rec.datos.mias);
+      if (memoria[rec.sello.clave]) memoria[rec.sello.clave].mias = quitar(memoria[rec.sello.clave].mias);
+      visor.lista = quitar(visor.lista);
+      if (visor.i >= visor.lista.length) visor.i = visor.lista.length - 1;
+      pintarRecuerdo();
+      if (visor.lista.length) pintarVisor(); else cerrarVisor();
+      aviso('Eliminado.');
+    }).catch(function (e) { aviso(e.message); })
+      .finally(function () { b.disabled = false; });
+  });
 
   /* ---------- navegación ---------- */
   Array.prototype.forEach.call(document.querySelectorAll('.barra button'), function (b) {
