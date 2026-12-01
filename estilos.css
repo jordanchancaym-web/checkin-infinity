@@ -60,6 +60,13 @@ input:focus, select:focus { border-color: var(--morado); }
 .estado.pend { background: #F8E9CC; color: #7A4A00; }
 .estado.ns { background: #F8DEDA; color: #A3261E; }
 
+.velo { position: fixed; inset: 0; z-index: 15; background: rgba(20, 10, 50, .55); display: flex; align-items: flex-end; justify-content: center; }
+.hoja { width: 100%; max-width: 560px; background: var(--crema); border-radius: 28px 28px 0 0; padding: 22px 22px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: center; }
+.hoja-titulo { font-size: 19px; color: var(--morado-osc); }
+.boton-ancho { padding: 14px; width: 100%; }
+.etiqueta.oscura { color: var(--gris-2); }
+#qrCanvas { width: 280px; height: 280px; align-self: center; background: #fff; padding: 14px; border-radius: 18px; image-rendering: pixelated; }
+.qr-id { font-size: 16px; font-weight: 700; letter-spacing: 2px; color: var(--morado-osc); }
 .cargando { position: fixed; inset: 0; background: rgba(29, 19, 64, .35); display: flex; align-items: center; justify-content: center; z-index: 20; }
 .cargando div { background: #fff; border-radius: 16px; padding: 18px 24px; font-weight: 600; }
 

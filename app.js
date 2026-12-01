@@ -145,6 +145,7 @@
       else if (p.previos === 0) { etiqueta = 'Primer viaje con Explore It'; clase = 'primero'; }
       else if (p.previos >= 4) { etiqueta = 'Frecuente · ' + p.previos + ' viajes'; clase = 'frecuente'; }
       else { etiqueta = p.previos + (p.previos === 1 ? ' viaje' : ' viajes'); }
+      if (!p.sinPasaporte && !p.pasaporteAbierto) etiqueta += ' · aún no abre su pasaporte';
       var est = p.estado === 'Asistió' ? ['ok', 'Asistió'] : (p.estado === 'No show' ? ['ns', 'No show'] : ['pend', 'Pendiente']);
       var ini = p.nombre.split(/\s+/).filter(function (w) { return w.length > 2; }).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
       var fila = el('button', { clase: 'pasajero', attrs: { type: 'button' } }, [
@@ -157,26 +158,73 @@
     });
   }
 
+  /* ---------- opciones de un pasajero (al tocar su nombre) ---------- */
+  var elegido = null;
   function tocarPasajero(p) {
-    var s = salidaActual(); if (!s) return;
-    if (p.estado === 'Asistió') {
-      if (!window.confirm('¿Deshacer la asistencia de ' + p.nombre + '? Vuelve a pendiente.')) return;
-      error(); cargando(true, 'Deshaciendo…');
-      llamar('desmarcar', estado.token, s.id, p.fila).then(function (r) { exito(r.mensaje); return cargarLista(true); })
-        .catch(error).finally(function () { cargando(false); });
-      return;
-    }
-    if (!window.confirm('¿Marcar a ' + p.nombre + ' como asistió?')) return;
-    error(); cargando(true, 'Registrando…');
-    llamar('marcar', estado.token, s.id, p.fila).then(function (r) { exito(r.mensaje, r.sello); return cargarLista(true); })
-      .catch(error).finally(function () { cargando(false); });
+    elegido = p;
+    $('accNombre').textContent = p.nombre;
+    $('accDetalle').textContent = p.estado === 'Asistió' ? 'Ya está marcado como asistió.' :
+      (p.sinPasaporte ? 'No tiene pasaporte: falta su cédula o WhatsApp en la hoja.' :
+      (p.pasaporteAbierto ? 'Ya tiene su pasaporte abierto.' : 'Todavía no abre su pasaporte: muéstrale el QR.'));
+    mostrar('accMarcar', p.estado !== 'Asistió');
+    mostrar('accDeshacer', p.estado === 'Asistió');
+    mostrar('accQR', !p.sinPasaporte);
+    mostrar('hojaAcciones', true);
   }
+  function cerrarAcciones() { mostrar('hojaAcciones', false); }
+  $('accCancelar').addEventListener('click', cerrarAcciones);
+  $('hojaAcciones').addEventListener('click', function (e) { if (e.target === $('hojaAcciones')) cerrarAcciones(); });
+  $('accMarcar').addEventListener('click', function () {
+    var s = salidaActual(), p = elegido; if (!s || !p) return;
+    cerrarAcciones(); error(); cargando(true, 'Registrando…');
+    llamar('marcar', estado.token, s.id, p.fila).then(function (r) {
+      exito(r.mensaje, r.sello);
+      if (r.nuevo) mostrarQR(r.fila, true);
+      return cargarLista(true);
+    }).catch(error).finally(function () { cargando(false); });
+  });
+  $('accDeshacer').addEventListener('click', function () {
+    var s = salidaActual(), p = elegido; if (!s || !p) return;
+    cerrarAcciones(); error(); cargando(true, 'Deshaciendo…');
+    llamar('desmarcar', estado.token, s.id, p.fila).then(function (r) { exito(r.mensaje); return cargarLista(true); })
+      .catch(error).finally(function () { cargando(false); });
+  });
+  $('accQR').addEventListener('click', function () { var p = elegido; cerrarAcciones(); if (p) mostrarQR(p.fila, false); });
+
+  /* ---------- QR del pasaporte para que el pasajero lo abra en su celular ---------- */
+  function dibujarQR(canvas, texto) {
+    if (typeof window.qrcode !== 'function') return false;
+    var qr = window.qrcode(0, 'M'); qr.addData(texto); qr.make();
+    var n = qr.getModuleCount(), margen = 2, total = n + margen * 2, lado = canvas.width, celda = lado / total;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, lado, lado); ctx.fillStyle = '#1D1340';
+    for (var f = 0; f < n; f++) for (var c = 0; c < n; c++) {
+      if (qr.isDark(f, c)) ctx.fillRect(Math.floor((c + margen) * celda), Math.floor((f + margen) * celda), Math.ceil(celda), Math.ceil(celda));
+    }
+    return true;
+  }
+  function mostrarQR(fila, primeraVez) {
+    var s = salidaActual(); if (!s) return;
+    cargando(true, 'Preparando su pasaporte…');
+    llamar('qrPasaporte', estado.token, s.id, fila).then(function (r) {
+      if (!dibujarQR($('qrCanvas'), r.link)) { error('No cargó el generador de QR. Revisa el internet.'); return; }
+      $('qrTitulo').textContent = (primeraVez ? '¡Bienvenido, ' : 'Pasaporte de ') + r.nombre.split(/\s+/)[0] + (primeraVez ? '!' : '');
+      $('qrId').textContent = r.id;
+      mostrar('hojaQR', true);
+    }).catch(error).finally(function () { cargando(false); });
+  }
+  $('qrListo').addEventListener('click', function () {
+    mostrar('hojaQR', false);
+    var ctx = $('qrCanvas').getContext('2d'); ctx.clearRect(0, 0, $('qrCanvas').width, $('qrCanvas').height);
+  });
 
   function registrarCodigo(codigo) {
     var s = salidaActual(); if (!s || !codigo) return;
     error(); cargando(true, 'Registrando…');
     llamar('checkin', estado.token, s.id, codigo).then(function (r) {
-      exito(r.mensaje, r.sello); $('codigo').value = ''; return cargarLista(true);
+      exito(r.mensaje, r.sello); $('codigo').value = '';
+      if (r.nuevo && r.fila) mostrarQR(r.fila, true);
+      return cargarLista(true);
     }).catch(error).finally(function () { cargando(false); });
   }
   $('buscar').addEventListener('click', function () { registrarCodigo($('codigo').value.trim()); });

@@ -18,9 +18,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="estilos.css?v=4">
+<link rel="stylesheet" href="estilos.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha256-vEDIoVGWI2sjFNsIVvcsoLSZgM1UE7jIUqc0n1/uCFk=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="app.js?v=4" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+<script src="app.js?v=5" defer></script>
 </head>
 <body>
 <header class="bloque">
@@ -83,6 +84,30 @@
   <div class="marco" aria-hidden="true"></div>
   <p class="camara-texto">Apunta al QR del pasajero</p>
   <button id="cerrarCamara" class="boton-sec camara-cerrar" type="button">Cancelar</button>
+</div>
+
+<!-- Opciones de un pasajero -->
+<div id="hojaAcciones" class="velo oculto" role="dialog" aria-label="Opciones del pasajero">
+  <div class="hoja">
+    <b id="accNombre" class="hoja-titulo"></b>
+    <span id="accDetalle" class="nota"></span>
+    <button id="accMarcar" class="boton" type="button">Marcar asistencia</button>
+    <button id="accQR" class="boton-sec boton-ancho" type="button">Mostrar QR de su pasaporte</button>
+    <button id="accDeshacer" class="boton-peligro" type="button">Deshacer asistencia</button>
+    <button id="accCancelar" class="enlace" type="button">Cancelar</button>
+  </div>
+</div>
+
+<!-- QR para que el pasajero abra su pasaporte -->
+<div id="hojaQR" class="velo oculto" role="dialog" aria-label="QR del pasaporte del pasajero">
+  <div class="hoja">
+    <span class="etiqueta oscura">PASAPORTE EXPLORE IT</span>
+    <b id="qrTitulo" class="hoja-titulo"></b>
+    <canvas id="qrCanvas" width="280" height="280" aria-label="Código QR del pasaporte"></canvas>
+    <span id="qrId" class="qr-id"></span>
+    <p class="nota">Que lo escanee con la cámara de su celular: se abre su pasaporte con el sello de este viaje.</p>
+    <button id="qrListo" class="boton" type="button">Listo</button>
+  </div>
 </div>
 
 <div id="cargando" class="cargando oculto"><div id="cargandoTexto">Un momento…</div></div>
