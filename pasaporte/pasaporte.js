@@ -848,6 +848,27 @@
     });
   }
 
+  /* ---------- se actualiza sola (también desde el ícono de inicio del celular) ----------
+   * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
+   * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
+   * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
+  var VERSION = 11;
+  function revisarVersion() {
+    if (subiendo || !token) return;
+    fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var nueva = j && parseInt(j.v, 10);
+        if (!nueva || nueva <= VERSION) return;
+        var marca = 'pasaporteRecargado' + nueva;
+        try { if (sessionStorage.getItem(marca)) return; sessionStorage.setItem(marca, '1'); } catch (e) { return; }
+        window.location.replace(window.location.pathname + '?t=' + encodeURIComponent(token) + '&v=' + nueva);
+      })
+      .catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') revisarVersion(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) revisarVersion(); });
+
   if (!token) estado('Abre tu pasaporte con el link que te mandó Explore It por WhatsApp.');
-  else cargar(false);
+  else { cargar(false); revisarVersion(); }
 })();
