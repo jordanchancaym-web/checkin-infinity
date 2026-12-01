@@ -158,6 +158,7 @@
     foto.addEventListener('error', function () { if (foto.src !== v.sello && v.sello) { foto.src = v.sello; foto.classList.add('sello'); } });
     var chips = el('div', { clase: 'viaje-chips' }, [
       v.reservado ? el('span', { clase: 'chip lleno', texto: 'Reservado' }) : el('span', { clase: 'chip', texto: v.internacional ? 'Internacional' : 'Ecuador' }),
+      v.masFechas ? el('span', { clase: 'chip', texto: '+' + v.masFechas + (v.masFechas === 1 ? ' fecha' : ' fechas') }) : null,
       v.sello ? el('img', { clase: 'viaje-sello', attrs: { src: v.sello, alt: 'Sello que ganas', loading: 'lazy' } }) : null
     ]);
     return el('a', { clase: 'tarjeta viaje' + (v.reservado ? ' reservado' : ''), attrs: { href: link, target: '_blank', rel: 'noopener' } }, [
