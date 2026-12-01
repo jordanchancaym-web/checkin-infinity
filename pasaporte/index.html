@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#4114B9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pasaporte">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Pasaporte Explore It</title>
+<link rel="icon" type="image/png" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="icono-pasaporte.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="pasaporte.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+<script src="pasaporte.js" defer></script>
+</head>
+<body>
+<!-- Cargando / error -->
+<div id="estado" class="estado"><div class="estado-caja" id="estadoTexto">Abriendo tu pasaporte…</div></div>
+
+<!-- Portada -->
+<button id="portada" class="portada oculto" type="button" aria-label="Abrir mi pasaporte">
+  <img src="logo.png" alt="Explore it Travel Agency" class="portada-logo">
+  <span class="portada-titulo">PASAPORTE</span>
+  <svg class="portada-chip" width="36" height="23" viewBox="0 0 36 23" fill="none" stroke="#F7EEFF" stroke-width="1.6" aria-hidden="true"><rect x="1" y="1" width="34" height="21" rx="3"></rect><path d="M1 8.5 H35 M1 14.5 H35"></path><circle cx="18" cy="11.5" r="3.4"></circle></svg>
+</button>
+
+<!-- Primera vez: completar datos -->
+<section id="bienvenida" class="pantalla oculto">
+  <header class="bloque">
+    <div class="bloque-fila"><span class="etiqueta">PASAPORTE</span><span class="etiqueta" id="bId"></span></div>
+    <h1 class="bloque-titulo" id="bHola">¡Hola!</h1>
+    <p class="bloque-texto">Antes de abrir tu pasaporte, completa tus datos. Solo te lo pedimos esta vez.</p>
+  </header>
+  <div class="contenido formulario">
+    <div class="dos">
+      <label>Nombres<input id="fNombres" type="text" autocomplete="given-name" maxlength="60"></label>
+      <label>Apellidos<input id="fApellidos" type="text" autocomplete="family-name" maxlength="60"></label>
+    </div>
+    <label id="campoNacimiento">Fecha de nacimiento<input id="fNacimiento" type="date">
+      <span class="ayuda">En tu cumpleaños te llega un regalo de Explore It.</span></label>
+    <label id="campoTelefono">WhatsApp<input id="fTelefono" type="tel" autocomplete="tel" placeholder="099 123 4567" maxlength="20"></label>
+    <label id="campoCorreo">Correo electrónico<input id="fCorreo" type="email" autocomplete="email" placeholder="tucorreo@gmail.com" maxlength="100"></label>
+    <label class="casilla"><input id="fAcepta" type="checkbox"><span>Acepto que Explore It guarde mis datos para mi pasaporte y mis viajes.</span></label>
+    <label class="casilla"><input id="fNovedades" type="checkbox"><span>Quiero recibir salidas nuevas y promociones por WhatsApp o correo (opcional).</span></label>
+    <div id="fError" class="aviso-error oculto" role="alert"></div>
+    <button id="fGuardar" class="boton" type="button">Guardar y abrir mi pasaporte</button>
+    <p class="nota">Tus datos solo los ve Explore It. No los compartimos.</p>
+  </div>
+</section>
+
+<!-- Pasaporte -->
+<section id="app" class="pantalla oculto">
+  <div id="tabPasaporte" class="tab">
+    <header class="bloque">
+      <div class="bloque-fila"><span class="etiqueta">PASAPORTE</span><span class="etiqueta" id="pId"></span></div>
+      <div class="persona">
+        <div class="avatar" id="pIniciales"></div>
+        <div class="persona-datos">
+          <h1 class="persona-nombre" id="pNombre"></h1>
+          <span class="nivel" id="pNivel"></span>
+        </div>
+      </div>
+      <div class="cifras">
+        <div><b id="pViajes">0</b><span>viajes</span></div>
+        <i></i>
+        <div><b><span id="pSellos">0</span><small id="pTotal">/18</small></b><span>sellos</span></div>
+        <i></i>
+        <div><b id="pPaises">0</b><span id="pPaisesTxt">países</span></div>
+      </div>
+    </header>
+    <div class="contenido">
+      <button id="botonQR" class="tarjeta tarjeta-qr" type="button">
+        <canvas id="qrMini" width="58" height="58" aria-hidden="true"></canvas>
+        <span class="tarjeta-textos"><b>Tu QR para el check-in</b><span>Muéstraselo al guía el día del viaje</span></span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5018D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+      <div id="tarjetaPremio" class="tarjeta tarjeta-premio"></div>
+      <div class="segmento" role="tablist">
+        <button id="segEc" type="button" role="tab" class="activo">Ecuador</button>
+        <button id="segMu" type="button" role="tab">El mundo</button>
+      </div>
+      <div id="gridSellos" class="grid-sellos"></div>
+    </div>
+  </div>
+
+  <div id="tabViajes" class="tab oculto">
+    <header class="bloque">
+      <div class="bloque-fila"><span class="etiqueta">PRÓXIMOS VIAJES</span><span class="etiqueta" id="vNombre"></span></div>
+      <h1 class="bloque-titulo">¿A dónde vamos ahora?</h1>
+      <p class="bloque-texto">Toca un viaje para ver su PDF con el itinerario.</p>
+    </header>
+    <div class="contenido">
+      <div id="vReservadas"></div>
+      <div id="vProximas"></div>
+    </div>
+  </div>
+
+  <div id="tabPremios" class="tab oculto">
+    <header class="bloque">
+      <div class="bloque-fila"><span class="etiqueta">RECOMPENSAS</span><span class="etiqueta" id="rNombre"></span></div>
+      <h1 class="bloque-titulo" id="rTitulo"></h1>
+      <p class="bloque-texto" id="rFalta"></p>
+      <div class="ruta" id="rRuta"></div>
+    </header>
+    <div class="contenido">
+      <h2 class="titulo-seccion">Premios</h2>
+      <div class="linea-premios" id="rPremios"></div>
+      <p class="regla">Ganas tu sello cuando el guía escanea tu QR en la salida.</p>
+      <p class="regla">Tus sellos no vencen. El premio se usa en tu siguiente reserva.</p>
+    </div>
+  </div>
+
+  <nav class="barra" aria-label="Secciones del pasaporte">
+    <button type="button" data-tab="tabPasaporte" class="activo">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><circle cx="12" cy="10" r="3"></circle><path d="M9 16h6"></path></svg>Pasaporte</button>
+    <button type="button" data-tab="tabViajes">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>Viajes</button>
+    <button type="button" data-tab="tabPremios">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M12 8v13M3 12h18M12 8c-2.5 0-5-1.2-5-3a2 2 0 0 1 4 0c0 1.8 1 3 1 3zm0 0c2.5 0 5-1.2 5-3a2 2 0 0 0-4 0c0 1.8-1 3-1 3z"></path></svg>Premios</button>
+  </nav>
+</section>
+
+<!-- QR grande -->
+<div id="hojaQR" class="velo oculto" role="dialog" aria-label="Tu QR para el check-in">
+  <div class="hoja-qr">
+    <span class="etiqueta oscura">CHECK-IN</span>
+    <canvas id="qrGrande" width="260" height="260" aria-label="Código QR del pasaporte"></canvas>
+    <b id="qrId"></b>
+    <span id="qrNombre"></span>
+    <p class="nota">Sube el brillo de la pantalla para que el guía lo lea al primer intento.</p>
+    <button id="cerrarQR" class="boton" type="button">Listo</button>
+  </div>
+</div>
+<noscript><p class="nota">Esta página necesita JavaScript.</p></noscript>
+</body>
+</html>

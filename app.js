@@ -1,10 +1,10 @@
-/* Check-in Infinity Travel Pass 2027 (Explore It) — página de los guías.
- * Todo lo que importa (PIN, sesión, pases, key de ePassCard, registro) vive en el servidor de Apps Script.
- * Esta página solo guarda en el celular el token de la sesión (24 h), nunca el PIN. */
+/* Check-in Explore It — página de los guías.
+ * Lista de pasajeros por salida, escaneo del QR del pasaporte (o del Infinity), marcado a mano, deshacer y cierre.
+ * Todo lo importante (PIN, sesión, pases, key de ePassCard, hoja) vive en el servidor de Apps Script.
+ * Esta página solo guarda el token de la sesión (24 h), nunca el PIN. */
 (function () {
   'use strict';
 
-  // No dejar que otra página la muestre dentro de un marco (clickjacking).
   if (window.top !== window.self) {
     try { window.top.location.replace(window.location.href); } catch (e) { document.documentElement.style.display = 'none'; }
     return;
@@ -12,28 +12,23 @@
 
   var API_URL = 'https://script.google.com/macros/s/AKfycbx-5qYx8HJObtiQ01mW_YWCet1yS4xEIA-6Tbkn3Xz1Lq91QjkPNllCUQBmcM8TXpFNQg/exec';
   var CLAVE_SESION = 'infinitySesion';
-
-  var estado = { token: '', guia: '', salidas: [], socio: null, acomp: 0 };
+  var estado = { token: '', guia: '', salidas: [], lista: [] };
   var $ = function (id) { return document.getElementById(id); };
 
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function borrar(k) { try { localStorage.removeItem(k); } catch (e) {} }
-  borrar('infinityPin'); // la versión anterior guardaba el PIN: se borra
+  borrar('infinityPin');
 
-  function nuevoError(mensaje, codigo) { var e = new Error(mensaje); e.codigo = codigo || ''; return e; }
-
-  /** Llama al servidor. Sin cookies (credentials: 'omit'), así no importa qué cuentas de Google tenga el celular. */
+  function nuevoError(m, c) { var e = new Error(m); e.codigo = c || ''; return e; }
   function llamar(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var reloj = ctrl ? setTimeout(function () { ctrl.abort(); }, 30000) : null;
     return fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ fn: fn, args: args }),
-      credentials: 'omit', cache: 'no-store', redirect: 'follow', referrerPolicy: 'no-referrer',
-      signal: ctrl ? ctrl.signal : undefined
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fn, args: args }), credentials: 'omit', cache: 'no-store', redirect: 'follow',
+      referrerPolicy: 'no-referrer', signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       return r.json().catch(function () { throw nuevoError('El servidor no respondió bien. Intenta otra vez.'); });
     }).then(function (j) {
@@ -45,114 +40,195 @@
     }).finally(function () { if (reloj) clearTimeout(reloj); });
   }
 
-  function cargando(si, texto) { $('cargandoTexto').textContent = texto || 'Un momento…'; $('cargando').classList.toggle('oculto', !si); }
+  function el(tag, opciones, hijos) {
+    var n = document.createElement(tag); opciones = opciones || {};
+    if (opciones.clase) n.className = opciones.clase;
+    if (opciones.texto !== undefined) n.textContent = opciones.texto;
+    if (opciones.attrs) Object.keys(opciones.attrs).forEach(function (k) { n.setAttribute(k, opciones.attrs[k]); });
+    (hijos || []).forEach(function (h) { if (h) n.appendChild(h); });
+    return n;
+  }
+  function vaciar(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function mostrar(id, si) { $(id).classList.toggle('oculto', !si); }
+  function cargando(si, texto) { $('cargandoTexto').textContent = texto || 'Un momento…'; mostrar('cargando', si); }
+  var relojOk = null;
   function error(e) {
-    var caja = $('error');
-    if (!e) { caja.classList.add('oculto'); return; }
-    if (e.codigo === 'SESION') { cerrarSesionLocal(); }
-    caja.textContent = (e && e.message) ? e.message : String(e);
-    caja.classList.remove('oculto'); window.scrollTo(0, 0);
+    mostrar('ok', false);
+    if (!e) { mostrar('error', false); return; }
+    if (e.codigo === 'SESION') cerrarSesionLocal();
+    $('error').textContent = e.message || String(e); mostrar('error', true); window.scrollTo(0, 0);
   }
-  function mostrar(id) {
-    ['pantallaPin', 'pantallaEscaneo', 'pantallaSocio', 'pantallaExito'].forEach(function (p) { $(p).classList.toggle('oculto', p !== id); });
-    if (id === 'pantallaSocio') $('pantallaEscaneo').classList.remove('oculto');
-    window.scrollTo(0, 0);
+  function exito(texto, sello) {
+    mostrar('error', false);
+    var caja = $('ok'); vaciar(caja);
+    if (sello) caja.appendChild(el('img', { attrs: { src: sello, alt: '' } }));
+    caja.appendChild(el('span', { texto: texto }));
+    mostrar('ok', true);
+    if (relojOk) clearTimeout(relojOk);
+    relojOk = setTimeout(function () { mostrar('ok', false); }, 6000);
   }
-  function salidaElegida() { var id = $('salida').value; return estado.salidas.filter(function (s) { return s.id === id; })[0]; }
-  function vaciar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function partes(f) { var m = String(f || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? { d: +m[1], m: +m[2], a: m[3] } : null; }
+  /** «09/01/2027 al 10/01/2027» → «9 – 10 ene 2027» */
+  function fechaBonita(f) {
+    var t = String(f || '').split(' al '), a = partes(t[0]), b = partes(t[1]);
+    if (!a) return String(f || '');
+    if (!b) return a.d + ' ' + MESES[a.m - 1] + ' ' + a.a;
+    if (a.m === b.m && a.a === b.a) return a.d + ' – ' + b.d + ' ' + MESES[a.m - 1] + ' ' + a.a;
+    return a.d + ' ' + MESES[a.m - 1] + ' – ' + b.d + ' ' + MESES[b.m - 1] + ' ' + b.a;
+  }
 
-  /* ---------- Sesión ---------- */
+  /* ---------- sesión ---------- */
   function cerrarSesionLocal() {
     borrar(CLAVE_SESION);
-    estado.token = ''; estado.guia = ''; estado.socio = null;
-    $('quien').textContent = 'Explore It · 2027'; $('salir').classList.add('oculto');
-    $('pin').value = '';
-    mostrar('pantallaPin');
+    estado.token = ''; estado.guia = '';
+    $('quien').textContent = 'Explore It'; mostrar('salir', false); mostrar('cifras', false);
+    $('titulo').textContent = 'Check-in de guías'; $('subtitulo').textContent = 'Entra con tu PIN.';
+    mostrar('pantallaSalida', false); mostrar('pantallaPin', true); $('pin').value = '';
   }
-
   function abrirSesion(token, r) {
     estado.token = token; estado.guia = r.guia; estado.salidas = r.salidas || [];
     guardar(CLAVE_SESION, token);
-    $('quien').textContent = 'Guía: ' + r.guia; $('salir').classList.remove('oculto');
+    $('quien').textContent = 'Guía: ' + r.guia; mostrar('salir', true);
     var sel = $('salida'); vaciar(sel);
     estado.salidas.forEach(function (s) {
-      var o = document.createElement('option'); o.value = s.id;
-      o.textContent = (s.internacional ? '✈️ ' : '') + s.viaje + ' · ' + s.fecha; sel.appendChild(o);
+      sel.appendChild(el('option', { texto: (s.internacional ? '✈️ ' : '') + s.viaje + ' · ' + fechaBonita(s.fecha), attrs: { value: s.id } }));
     });
     var guardada = leer('infinitySalida');
     if (guardada && estado.salidas.some(function (s) { return s.id === guardada; })) sel.value = guardada;
-    $('sinSalidas').classList.toggle('oculto', estado.salidas.length > 0);
-    mostrar('pantallaEscaneo');
+    mostrar('sinSalidas', !estado.salidas.length);
+    mostrar('acciones', estado.salidas.length > 0);
+    mostrar('pantallaPin', false); mostrar('pantallaSalida', true);
+    if (estado.salidas.length) cargarLista(); else { $('titulo').textContent = 'Sin salidas hoy'; $('subtitulo').textContent = ''; }
   }
+  function salidaActual() { var id = $('salida').value; return estado.salidas.filter(function (s) { return s.id === id; })[0]; }
 
   $('entrar').addEventListener('click', function () {
     var pin = $('pin').value.trim(); if (!pin) return;
     error(); cargando(true, 'Entrando…');
-    llamar('entrar', pin).then(function (r) {
-      $('pin').value = '';
-      abrirSesion(r.token, r);
-    }).catch(function (e) { error(e); }).finally(function () { cargando(false); });
+    llamar('entrar', pin).then(function (r) { $('pin').value = ''; abrirSesion(r.token, r); })
+      .catch(error).finally(function () { cargando(false); });
   });
   $('pin').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('entrar').click(); });
   $('salir').addEventListener('click', function () {
-    var t = estado.token;
-    cerrarSesionLocal(); error();
+    var t = estado.token; cerrarSesionLocal(); error();
     if (t) llamar('salir', t).catch(function () {});
   });
-  $('salida').addEventListener('change', function () { guardar('infinitySalida', $('salida').value); if (estado.socio) pintarSocio(estado.socio); });
+  $('salida').addEventListener('change', function () { guardar('infinitySalida', $('salida').value); error(); cargarLista(); });
 
-  /* ---------- Escanear con la cámara en vivo ---------- */
-  var cam = { stream: null, activo: false, detector: null };
-
-  function codigoDelQR(texto) {
-    texto = String(texto || '');
-    var itp = texto.match(/ITP\s?\d{2}\s?-?\s?\d{1,3}/i);
-    if (itp) return itp[0].replace(/\s/g, '').toUpperCase();
-    var uid = texto.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
-    if (uid) return uid[0];
-    return texto.slice(0, 60);
+  /* ---------- lista de pasajeros ---------- */
+  function cargarLista(silencioso) {
+    var s = salidaActual(); if (!s) return Promise.resolve();
+    $('titulo').textContent = s.viaje; $('subtitulo').textContent = fechaBonita(s.fecha);
+    if (!silencioso) cargando(true, 'Cargando la lista…');
+    return llamar('pasajeros', estado.token, s.id).then(function (lista) {
+      estado.lista = lista; pintarLista();
+    }).catch(error).finally(function () { if (!silencioso) cargando(false); });
   }
 
+  function pintarLista() {
+    var lista = estado.lista, caja = $('lista'); vaciar(caja);
+    var ok = lista.filter(function (p) { return p.estado === 'Asistió'; }).length;
+    var ns = lista.filter(function (p) { return p.estado === 'No show'; }).length;
+    var pend = lista.length - ok - ns;
+    $('cOk').textContent = ok; $('cPend').textContent = pend; $('cNs').textContent = ns; mostrar('cifras', true);
+    $('cuentaLista').textContent = lista.length + (lista.length === 1 ? ' en la lista' : ' en la lista');
+    mostrar('listaVacia', !lista.length);
+    var cerrada = lista.length > 0 && pend === 0 && ns > 0;
+    mostrar('cerrarSalida', lista.length > 0 && pend > 0);
+    $('salidaCerrada').textContent = cerrada ? 'Salida cerrada: ' + ok + ' asistieron y ' + ns + ' quedaron como no show. Ya está guardado en la hoja.' : '';
+    mostrar('salidaCerrada', cerrada);
+    lista.forEach(function (p) {
+      var etiqueta, clase = '';
+      if (p.sinPasaporte) { etiqueta = 'Sin pasaporte: falta su cédula o WhatsApp en la hoja'; }
+      else if (p.infinity) { etiqueta = '∞ Infinity · ' + p.previos + (p.previos === 1 ? ' viaje' : ' viajes'); clase = 'infinity'; }
+      else if (p.previos === 0) { etiqueta = 'Primer viaje con Explore It'; clase = 'primero'; }
+      else if (p.previos >= 4) { etiqueta = 'Frecuente · ' + p.previos + ' viajes'; clase = 'frecuente'; }
+      else { etiqueta = p.previos + (p.previos === 1 ? ' viaje' : ' viajes'); }
+      var est = p.estado === 'Asistió' ? ['ok', 'Asistió'] : (p.estado === 'No show' ? ['ns', 'No show'] : ['pend', 'Pendiente']);
+      var ini = p.nombre.split(/\s+/).filter(function (w) { return w.length > 2; }).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+      var fila = el('button', { clase: 'pasajero', attrs: { type: 'button' } }, [
+        el('span', { clase: 'inicial', texto: ini }),
+        el('span', { clase: 'pasajero-datos' }, [el('b', { texto: p.nombre }), el('span', { clase: clase, texto: etiqueta })]),
+        el('span', { clase: 'estado ' + est[0], texto: est[1] })
+      ]);
+      fila.addEventListener('click', function () { tocarPasajero(p); });
+      caja.appendChild(fila);
+    });
+  }
+
+  function tocarPasajero(p) {
+    var s = salidaActual(); if (!s) return;
+    if (p.estado === 'Asistió') {
+      if (!window.confirm('¿Deshacer la asistencia de ' + p.nombre + '? Vuelve a pendiente.')) return;
+      error(); cargando(true, 'Deshaciendo…');
+      llamar('desmarcar', estado.token, s.id, p.fila).then(function (r) { exito(r.mensaje); return cargarLista(true); })
+        .catch(error).finally(function () { cargando(false); });
+      return;
+    }
+    if (!window.confirm('¿Marcar a ' + p.nombre + ' como asistió?')) return;
+    error(); cargando(true, 'Registrando…');
+    llamar('marcar', estado.token, s.id, p.fila).then(function (r) { exito(r.mensaje, r.sello); return cargarLista(true); })
+      .catch(error).finally(function () { cargando(false); });
+  }
+
+  function registrarCodigo(codigo) {
+    var s = salidaActual(); if (!s || !codigo) return;
+    error(); cargando(true, 'Registrando…');
+    llamar('checkin', estado.token, s.id, codigo).then(function (r) {
+      exito(r.mensaje, r.sello); $('codigo').value = ''; return cargarLista(true);
+    }).catch(error).finally(function () { cargando(false); });
+  }
+  $('buscar').addEventListener('click', function () { registrarCodigo($('codigo').value.trim()); });
+  $('codigo').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('buscar').click(); });
+
+  $('cerrarSalida').addEventListener('click', function () {
+    var s = salidaActual(); if (!s) return;
+    var pend = estado.lista.filter(function (p) { return p.estado !== 'Asistió' && p.estado !== 'No show'; }).length;
+    if (!window.confirm('¿Cerrar la salida? ' + pend + (pend === 1 ? ' pasajero queda' : ' pasajeros quedan') + ' como no show.')) return;
+    error(); cargando(true, 'Cerrando la salida…');
+    llamar('cerrarSalida', estado.token, s.id).then(function (r) {
+      exito('Salida cerrada: ' + r.asistieron + ' asistieron y ' + r.noShow + ' no show.'); return cargarLista(true);
+    }).catch(error).finally(function () { cargando(false); });
+  });
+
+  /* ---------- cámara en vivo ---------- */
+  var cam = { stream: null, activo: false, detector: null };
+  function textoDelQR(t) {
+    t = String(t || '');
+    var exp = t.match(/EXP-?\d{1,6}/i); if (exp) return exp[0].toUpperCase();
+    var itp = t.match(/ITP\s?\d{2}\s?-?\s?\d{1,3}/i); if (itp) return itp[0].replace(/\s/g, '').toUpperCase();
+    var uid = t.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i); if (uid) return uid[0];
+    return t.slice(0, 60);
+  }
   function abrirCamara() {
     error();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { tomarFoto(); return; }
     navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } })
       .then(function (stream) {
         cam.stream = stream; cam.activo = true;
-        var v = $('video'); v.srcObject = stream;
-        $('camara').classList.remove('oculto');
-        return v.play();
+        var v = $('video'); v.srcObject = stream; mostrar('camara', true); return v.play();
       })
       .then(function () {
         cam.detector = null;
-        if ('BarcodeDetector' in window) {
-          try { cam.detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { cam.detector = null; }
-        }
+        if ('BarcodeDetector' in window) { try { cam.detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { cam.detector = null; } }
         buscarEnVideo();
       })
-      .catch(function () {
-        cerrarCamara();
-        error('No pude abrir la cámara. Revisa que la página tenga permiso de cámara, o toca «Toma una foto del QR».');
-      });
+      .catch(function () { cerrarCamara(); error('No pude abrir la cámara. Revisa el permiso de cámara o toca «Toma una foto del QR».'); });
   }
-
   function cerrarCamara() {
     cam.activo = false;
     if (cam.stream) { cam.stream.getTracks().forEach(function (t) { t.stop(); }); cam.stream = null; }
-    $('video').srcObject = null;
-    $('camara').classList.add('oculto');
+    $('video').srcObject = null; mostrar('camara', false);
   }
-
   function otraVuelta() { if (cam.activo) setTimeout(function () { requestAnimationFrame(buscarEnVideo); }, 120); }
-
   function buscarEnVideo() {
     if (!cam.activo) return;
     var v = $('video');
     if (v.readyState < 2 || !v.videoWidth) { otraVuelta(); return; }
     if (cam.detector) {
-      cam.detector.detect(v).then(function (r) {
-        if (r && r[0] && r[0].rawValue) qrEncontrado(r[0].rawValue); else otraVuelta();
-      }).catch(function () { cam.detector = null; otraVuelta(); });
+      cam.detector.detect(v).then(function (r) { if (r && r[0] && r[0].rawValue) qrEncontrado(r[0].rawValue); else otraVuelta(); })
+        .catch(function () { cam.detector = null; otraVuelta(); });
       return;
     }
     if (typeof window.jsQR !== 'function') { otraVuelta(); return; }
@@ -163,20 +239,16 @@
     var r = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
     if (r && r.data) qrEncontrado(r.data); else otraVuelta();
   }
-
   function qrEncontrado(texto) {
     cerrarCamara();
     if (navigator.vibrate) { try { navigator.vibrate(80); } catch (e) {} }
-    var c = codigoDelQR(texto);
-    $('codigo').value = c;
-    buscar(c);
+    registrarCodigo(textoDelQR(texto));
   }
-
   $('escanear').addEventListener('click', abrirCamara);
   $('cerrarCamara').addEventListener('click', cerrarCamara);
   document.addEventListener('visibilitychange', function () { if (document.hidden && cam.activo) cerrarCamara(); });
 
-  /* ---------- Plan B: foto con la cámara + jsQR ---------- */
+  /* ---------- plan B: foto ---------- */
   function tomarFoto() { error(); $('foto').value = ''; $('foto').click(); }
   $('tomarFoto').addEventListener('click', tomarFoto);
   $('foto').addEventListener('change', function () {
@@ -195,84 +267,24 @@
         if (r && r.data) { texto = r.data; return true; } return false;
       });
       URL.revokeObjectURL(img.src); cargando(false);
-      if (texto) { var c = codigoDelQR(texto); $('codigo').value = c; buscar(c); }
-      else error('No pude leer el QR. Acércate más, que se vea entero y sin reflejo, o escribe el código que sale debajo.');
+      if (texto) registrarCodigo(textoDelQR(texto));
+      else error('No pude leer el QR. Acércate más, que se vea entero y sin reflejo, o escribe el código.');
     };
     img.onerror = function () { cargando(false); error('No pude abrir la foto. Intenta otra vez.'); };
     img.src = URL.createObjectURL(f);
   });
 
-  /* ---------- Buscar socio ---------- */
-  function buscar(codigo) {
-    error(); if (!codigo) return;
-    cargando(true, 'Buscando al socio…');
-    llamar('buscarSocio', estado.token, codigo).then(function (s) {
-      estado.socio = s; estado.acomp = 0; $('acomp').textContent = '0';
-      pintarSocio(s); mostrar('pantallaSocio');
-    }).catch(error).finally(function () { cargando(false); });
-  }
-  $('buscar').addEventListener('click', function () { buscar($('codigo').value.trim()); });
-  $('codigo').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('buscar').click(); });
-
-  function pintarSocio(s) {
-    $('sNombre').textContent = s.nombre || '(sin nombre)';
-    $('sCodigo').textContent = s.codigo + (s.vigencia ? ' · vigente hasta ' + s.vigencia : '');
-    var bien = s.activo && s.vigente;
-    $('sEstado').textContent = !s.activo ? 'Desactivado' : (!s.vigente ? 'Vencido' : 'Activo');
-    $('sEstado').className = 'estado ' + (bien ? 'ok' : 'mal');
-    $('sViajes').textContent = '🏔️ ' + s.viajes + (s.viajes === 1 ? ' viaje' : ' viajes');
-    $('sInter').textContent = '✈️ ' + s.internacionales + (s.internacionales === 1 ? ' internacional ' : ' internacionales ') + (s.paises && s.paises !== '-' ? s.paises : '');
-    $('sInvitados').textContent = '👥 ' + s.invitados + (s.invitados === 1 ? ' acompañante' : ' acompañantes');
-    var sal = salidaElegida();
-    var ya = sal && (s.yaRegistrado || []).indexOf(sal.id) >= 0;
-    $('sYa').textContent = ya ? 'Este socio ya tiene registrado ' + sal.viaje + '. No hace falta volver a registrarlo.' : '';
-    $('sYa').classList.toggle('oculto', !ya);
-    $('registrar').disabled = !bien || ya || !sal;
-    $('registrar').textContent = sal ? 'Registrar: ' + sal.viaje : 'Elige la salida arriba';
-  }
-  $('menos').addEventListener('click', function () { estado.acomp = Math.max(0, estado.acomp - 1); $('acomp').textContent = estado.acomp; });
-  $('mas').addEventListener('click', function () { estado.acomp = Math.min(20, estado.acomp + 1); $('acomp').textContent = estado.acomp; });
-  $('otro').addEventListener('click', function () { estado.socio = null; $('codigo').value = ''; error(); mostrar('pantallaEscaneo'); });
-
-  /* ---------- Registrar y deshacer ---------- */
-  $('registrar').addEventListener('click', function () {
-    var sal = salidaElegida(); if (!sal || !estado.socio) return;
-    error(); cargando(true, 'Registrando el viaje…');
-    $('registrar').disabled = true;
-    llamar('registrarViaje', estado.token, estado.socio.codigo, sal.id, estado.acomp).then(function (r) {
-      var n = r.internacional ? r.despues.internacionales : r.despues.viajes;
-      $('eTexto').textContent = (r.nombre || 'El socio') + ' ya suma ' + r.salida + '. Ahora lleva:';
-      $('eNumero').textContent = n + (r.internacional ? (n === 1 ? ' internacional' : ' internacionales') : (n === 1 ? ' viaje' : ' viajes'));
-      var det = [];
-      if (r.internacional && r.despues.paises) det.push('Países: ' + r.despues.paises);
-      var na = r.despues.invitados - r.antes.invitados;
-      if (na > 0) det.push('+' + na + (na === 1 ? ' acompañante' : ' acompañantes') + ' (total ' + r.despues.invitados + ')');
-      $('eDetalle').textContent = det.join(' · ');
-      $('deshacer').disabled = false; $('deshacer').textContent = 'Deshacer este registro';
-      mostrar('pantallaExito');
-    }).catch(function (e) { $('registrar').disabled = false; error(e); }).finally(function () { cargando(false); });
-  });
-  $('deshacer').addEventListener('click', function () {
-    if (!estado.socio || !window.confirm('¿Deshacer el último registro de ' + estado.socio.nombre + '?')) return;
-    error(); cargando(true, 'Deshaciendo…');
-    llamar('deshacerUltimo', estado.token, estado.socio.codigo).then(function (r) {
-      $('deshacer').disabled = true; $('deshacer').textContent = 'Registro deshecho';
-      $('eTexto').textContent = 'Se deshizo el registro de ' + r.salida + '.'; $('eNumero').textContent = '↩️'; $('eDetalle').textContent = '';
-    }).catch(error).finally(function () { cargando(false); });
-  });
-  $('siguiente').addEventListener('click', function () { estado.socio = null; $('codigo').value = ''; error(); mostrar('pantallaEscaneo'); });
-
-  /* ---------- Inicio ---------- */
+  /* ---------- inicio ---------- */
   var tokenGuardado = leer(CLAVE_SESION);
   if (tokenGuardado) {
     cargando(true, 'Entrando…');
     llamar('sesion', tokenGuardado).then(function (r) { abrirSesion(tokenGuardado, r); })
       .catch(function (e) {
         if (e.codigo === 'SESION') { cerrarSesionLocal(); return; }
-        mostrar('pantallaPin'); error(e); // sin internet: se queda la sesión guardada para cuando vuelva
+        mostrar('pantallaPin', true); error(e);
       })
       .finally(function () { cargando(false); });
   } else {
-    mostrar('pantallaPin');
+    mostrar('pantallaPin', true);
   }
 })();
