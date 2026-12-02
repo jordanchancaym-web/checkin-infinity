@@ -111,7 +111,7 @@
     '¡Desbloqueado! Se aplica en tu próxima reserva.': 'Unlocked! It applies to your next booking.',
     'Te falta 1 sello para desbloquearlo.': '1 more stamp to unlock it.',
     'Te faltan {n} sellos para desbloquearlo.': '{n} more stamps to unlock it.',
-    'a los {n} sellos': 'at {n} stamps',
+    'a 1 sello': 'at 1 stamp', 'a los {n} sellos': 'at {n} stamps',
     'Ecuador · {c}': 'Ecuador · {c}',
     'El mundo · {c}': 'The world · {c}',
     'Sello {nombre}': 'Stamp: {nombre}',
@@ -242,7 +242,12 @@
     '{i} de {n}': '{i} of {n}',
     '¿Eliminar este video de tu pasaporte?': 'Delete this video from your passport?',
     '¿Eliminar esta foto de tu pasaporte?': 'Delete this photo from your passport?',
-    'Eliminado.': 'Deleted.'
+    'Eliminado.': 'Deleted.',
+    // pasaporte primero y sin internet
+    'Completa tus datos': 'Complete your details',
+    'Te toma un minuto y en tu cumpleaños te llega un regalo de Explore It.': 'It takes a minute, and on your birthday you get a gift from Explore It.',
+    'Ahora no, ver mi pasaporte': 'Not now, show my passport',
+    'Sin conexión: estás viendo tu pasaporte guardado.': "You're offline: showing your saved passport."
   };
 
   function t(s, v) {
@@ -379,6 +384,7 @@
     mostrar('pDesde', !!d.viajandoDesde);
     $('pViajes').textContent = d.viajes; $('pSellos').textContent = d.coleccion; $('pTotal').textContent = '/' + d.total;
     $('pPaises').textContent = d.paises; $('pPaisesTxt').textContent = t(d.paises === 1 ? 'país' : 'países');
+    mostrar('tarjetaDatos', !d.perfilCompleto);
     pintarPremioCercano(); pintarSellos(); pintarViajes(); pintarPremios(); pintarWallet(); pintarTarjetaQR();
     dibujarQR($('qrMini'), d.id);
   }
@@ -423,7 +429,7 @@
     var texto = p.listo ? t('¡Desbloqueado! Se aplica en tu próxima reserva.') : tn(faltan, 'Te falta 1 sello para desbloquearlo.', 'Te faltan {n} sellos para desbloquearlo.');
     caja.appendChild(icono);
     caja.appendChild(el('div', { clase: 'tarjeta-textos', estilo: { gap: '6px' } }, [
-      el('div', { clase: 'premio-fila' }, [el('b', { texto: t(p.premio) }), el('small', { texto: t('a los {n} sellos', { n: p.sellos }) })]),
+      el('div', { clase: 'premio-fila' }, [el('b', { texto: t(p.premio) }), el('small', { texto: tn(p.sellos, 'a 1 sello', 'a los {n} sellos') })]),
       puntos,
       el('span', { clase: 'premio-estado' + (p.listo ? ' listo' : ''), texto: texto })
     ]));
@@ -1159,6 +1165,8 @@
     mostrar('cedulaYa', !!formulario.cedulaYa);
     mostrar('bienvenida', true); mostrar('app', false);
   }
+  $('tarjetaDatos').addEventListener('click', function () { mostrarFormulario(); window.scrollTo(0, 0); });
+  $('fVolver').addEventListener('click', function () { mostrar('bienvenida', false); mostrar('app', true); window.scrollTo(0, 0); });
   $('fGuardar').addEventListener('click', function () {
     var err = $('fError'); err.classList.add('oculto');
     var pide = {
@@ -1203,7 +1211,8 @@
   function abrir() {
     var p = $('portada'), visible = !p.classList.contains('oculto');
     try { sessionStorage.setItem('pasaporteAbierto', '1'); } catch (e) {}
-    if (datos) { if (datos.perfilCompleto) { mostrar('bienvenida', false); mostrar('app', true); } else mostrarFormulario(); }
+    // Pasaporte primero (pedido de Jordan, 2 dic 2026): se abre directo y los datos se completan después, desde la tarjeta
+    if (datos) { mostrar('bienvenida', false); mostrar('app', true); }
     if (!visible || !datos || sinMovimiento() || p.classList.contains('abriendo')) { if (!p.classList.contains('abriendo')) { p.classList.remove('entrando'); mostrar('portada', false); } return; }
     var hecho = false;
     var fin = function () { if (hecho) return; hecho = true; p.classList.remove('abriendo', 'entrando'); mostrar('portada', false); };
@@ -1215,25 +1224,72 @@
   }
   $('portada').addEventListener('click', abrir);
 
+  /* ---------- sin internet: el pasaporte queda guardado en el celular ----------
+   * Cada vez que abre con señal se guardan sus datos (solo en su celular, con su link). La próxima vez se ve al
+   * instante con lo guardado y se actualiza cuando responde el servidor; sin señal se queda con lo guardado.
+   * La página, las imágenes y las fuentes las guarda sw.js. */
+  var CLAVE_DATOS = 'pasaporteDatos';
+  function datosGuardados() {
+    try { var g = JSON.parse(leer(CLAVE_DATOS) || 'null'); return g && g.t === token && g.d ? g.d : null; } catch (e) { return null; }
+  }
+  var mostrado = false;
+  function usarDatos(d, directo) {
+    datos = d; estado('');
+    if (d.idioma === 'es' || d.idioma === 'en') { LANG = d.idioma; guardar('idioma', LANG); }
+    aplicarIdioma(); pintar();
+    setTimeout(guardarImagenes, 1500);
+    if (mostrado && !directo) return;   // ya está en pantalla (con lo guardado): solo se actualiza
+    mostrado = true;
+    var yaAbierto = false;
+    try { yaAbierto = sessionStorage.getItem('pasaporteAbierto') === '1'; } catch (e) {}
+    if (directo || yaAbierto) abrir(); else mostrarPortada();
+  }
   function cargar(directo) {
+    var g = !mostrado && !directo ? datosGuardados() : null;
+    if (g) usarDatos(g, false);
     return llamar('pasaporte', token).then(function (d) {
-      datos = d; estado('');
-      if (d.idioma === 'es' || d.idioma === 'en') { LANG = d.idioma; guardar('idioma', LANG); }
-      aplicarIdioma();
-      pintar();
-      var yaAbierto = false;
-      try { yaAbierto = sessionStorage.getItem('pasaporteAbierto') === '1'; } catch (e) {}
-      if (directo || yaAbierto) abrir(); else mostrarPortada();
+      guardar(CLAVE_DATOS, JSON.stringify({ t: token, cuando: Date.now(), d: d }));
+      usarDatos(d, directo);
     }).catch(function (e) {
-      estado(e.codigo === 'PASAPORTE' ? e.message : (e.message || t('No pudimos abrir tu pasaporte.')));
+      if (e.codigo === 'PASAPORTE') {
+        try { localStorage.removeItem(CLAVE_DATOS); } catch (x) {}
+        estado(e.message); return;
+      }
+      if (mostrado) { aviso(t('Sin conexión: estás viendo tu pasaporte guardado.'), 4500); return; }
+      estado(e.message || t('No pudimos abrir tu pasaporte.'));
     });
+  }
+
+  /* Imágenes de los sellos y de los viajes: se guardan apenas abre con señal, para verlas después sin señal. */
+  function guardarImagenes() {
+    if (!datos || !window.caches || navigator.onLine === false) return;
+    var urls = [];
+    (datos.sellos || []).forEach(function (s) { if (s.img) urls.push(s.img); });
+    (datos.proximas || []).forEach(function (v) { if (v.foto) urls.push(v.foto); if (v.sello) urls.push(v.sello); });
+    urls = urls.filter(function (u, i) { return urls.indexOf(u) === i && String(u).indexOf(location.origin + '/') === 0; });
+    caches.open('pasaporte-img-v1').then(function (c) {
+      urls.forEach(function (u) {
+        c.match(u).then(function (m) {
+          if (!m) return fetch(u, { credentials: 'omit' }).then(function (r) { if (r && r.ok) return c.put(u, r); });
+        }).catch(function () {});
+      });
+    }).catch(function () {});
+  }
+  if ('serviceWorker' in navigator) {
+    try {
+      var urlSW = 'sw.js';
+      if (window.trustedTypes && window.trustedTypes.createPolicy) {
+        urlSW = window.trustedTypes.createPolicy('pasaporte-sw', { createScriptURL: function (u) { if (u === 'sw.js') return u; throw new Error('URL no permitida'); } }).createScriptURL('sw.js');
+      }
+      navigator.serviceWorker.register(urlSW).catch(function () {});
+    } catch (e) {}
   }
 
   /* ---------- se actualiza sola (también desde el ícono de inicio del celular) ----------
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 21;
+  var VERSION = 22;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })

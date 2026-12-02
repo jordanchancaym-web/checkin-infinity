@@ -368,3 +368,8 @@ body.infinity .barra button.activo { color: #7A1BD2; }
 .idiomas.claro { align-self: center; margin-top: 8px; background: var(--crema-2); }
 .idiomas.claro button { color: var(--morado-osc); }
 .idiomas.claro button.activo { background: var(--morado-osc); color: #fff; }
+
+/* «Completa tus datos»: el pasaporte se abre directo y los datos se piden después (pedido de Jordan, 2 dic 2026) */
+.tarjeta-datos { outline: 2px solid var(--morado); }
+.tarjeta-datos .icono-datos { width: 42px; height: 42px; border-radius: 12px; background: var(--lila-claro); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+#fVolver { align-self: center; }

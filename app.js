@@ -290,15 +290,21 @@
     }
     return true;
   }
+  function pintarHojaQR(r, primeraVez) {
+    if (!dibujarQR($('qrCanvas'), r.link)) { error('No cargó el generador de QR. Revisa el internet.'); return; }
+    $('qrTitulo').textContent = (primeraVez ? '¡Bienvenido, ' : 'Pasaporte de ') + String(r.nombre || '').split(/\s+/)[0] + (primeraVez ? '!' : '');
+    $('qrId').textContent = r.id;
+    mostrar('hojaQR', true);
+  }
+  /* El link de cada pasaporte ya viene con la lista (se guarda en el celular del guía): el QR sale al instante y sin señal.
+   * Solo si no está (por ejemplo, un pasajero que se acaba de registrar) se le pide al servidor. */
   function mostrarQR(fila, primeraVez) {
     var s = salidaActual(); if (!s) return;
+    var p = (estado.lista || []).filter(function (x) { return String(x.fila) === String(fila); })[0];
+    if (p && /^https:\/\//.test(String(p.link || ''))) { pintarHojaQR({ link: p.link, nombre: p.nombre, id: p.viajero }, primeraVez); return; }
     cargando(true, 'Preparando su pasaporte…');
-    llamar('qrPasaporte', estado.token, s.id, fila).then(function (r) {
-      if (!dibujarQR($('qrCanvas'), r.link)) { error('No cargó el generador de QR. Revisa el internet.'); return; }
-      $('qrTitulo').textContent = (primeraVez ? '¡Bienvenido, ' : 'Pasaporte de ') + r.nombre.split(/\s+/)[0] + (primeraVez ? '!' : '');
-      $('qrId').textContent = r.id;
-      mostrar('hojaQR', true);
-    }).catch(error).finally(function () { cargando(false); });
+    llamar('qrPasaporte', estado.token, s.id, fila).then(function (r) { pintarHojaQR(r, primeraVez); })
+      .catch(error).finally(function () { cargando(false); });
   }
   $('qrListo').addEventListener('click', function () {
     mostrar('hojaQR', false);
