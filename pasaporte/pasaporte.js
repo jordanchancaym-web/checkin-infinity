@@ -800,33 +800,53 @@
   });
 
   /* ---------- primera vez ---------- */
+  // Primera vez: si el servidor manda lo que ya tenemos (confirmar), se muestra todo escrito para revisarlo o corregirlo;
+  // la cédula va tapada y no se cambia desde aquí. Con un servidor viejo (sin confirmar) se piden solo los datos que faltan.
+  var formulario = { todo: false, cedulaYa: '' };
   function mostrarFormulario() {
     var palabras = String(datos.nombre || '').trim().split(/\s+/).filter(Boolean);
     var corte = palabras.length >= 4 ? 2 : 1;
     $('fNombres').value = palabras.slice(0, corte).join(' ');
     $('fApellidos').value = palabras.slice(corte).join(' ');
     $('bHola').textContent = '¡Hola, ' + (palabras[0] || 'viajero') + '!';
-    mostrar('campoNacimiento', datos.faltan.nacimiento);
-    mostrar('campoTelefono', datos.faltan.telefono);
-    mostrar('campoCorreo', datos.faltan.correo);
-    mostrar('campoCedula', !!datos.faltan.cedula);
+    var c = datos.confirmar;
+    formulario.todo = !!c;
+    formulario.cedulaYa = c ? (c.cedula || '') : '';
+    if (c) {
+      $('fNacimiento').value = c.nacimiento || '';
+      $('fTelefono').value = c.telefono || '';
+      $('fCorreo').value = c.correo || '';
+      $('cedulaYaTexto').textContent = formulario.cedulaYa;
+      var tenemos = !!(c.correo || c.nacimiento || c.telefono || c.cedula);
+      $('bTexto').textContent = tenemos ? 'Revisa que tus datos estén bien y corrige lo que haga falta. Solo te lo pedimos esta vez.'
+                                        : 'Antes de abrir tu pasaporte, completa tus datos. Solo te lo pedimos esta vez.';
+    }
+    mostrar('campoNacimiento', formulario.todo || datos.faltan.nacimiento);
+    mostrar('campoTelefono', formulario.todo || datos.faltan.telefono);
+    mostrar('campoCorreo', formulario.todo || datos.faltan.correo);
+    mostrar('campoCedula', formulario.todo ? !formulario.cedulaYa : !!datos.faltan.cedula);
+    mostrar('cedulaYa', !!formulario.cedulaYa);
     mostrar('bienvenida', true); mostrar('app', false);
   }
   $('fGuardar').addEventListener('click', function () {
     var err = $('fError'); err.classList.add('oculto');
+    var pide = {
+      nacimiento: formulario.todo || datos.faltan.nacimiento, telefono: formulario.todo || datos.faltan.telefono,
+      correo: formulario.todo || datos.faltan.correo, cedula: formulario.todo ? !formulario.cedulaYa : !!datos.faltan.cedula
+    };
     var f = {
       nombres: $('fNombres').value.trim(), apellidos: $('fApellidos').value.trim(),
-      nacimiento: datos.faltan.nacimiento ? $('fNacimiento').value : '',
-      telefono: datos.faltan.telefono ? $('fTelefono').value.trim() : '',
-      correo: datos.faltan.correo ? $('fCorreo').value.trim() : '',
-      cedula: datos.faltan.cedula ? $('fCedula').value.trim() : ''
+      nacimiento: pide.nacimiento ? $('fNacimiento').value : '',
+      telefono: pide.telefono ? $('fTelefono').value.trim() : '',
+      correo: pide.correo ? $('fCorreo').value.trim() : '',
+      cedula: pide.cedula ? $('fCedula').value.trim() : ''
     };
     var problema = '';
     if (!f.nombres || !f.apellidos) problema = 'Escribe tus nombres y apellidos.';
-    else if (datos.faltan.nacimiento && !f.nacimiento) problema = 'Falta tu fecha de nacimiento.';
-    else if (datos.faltan.telefono && f.telefono.replace(/\D/g, '').length < 9) problema = 'Falta tu número de WhatsApp.';
-    else if (datos.faltan.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo)) problema = 'Revisa tu correo electrónico.';
-    else if (datos.faltan.cedula && f.cedula.replace(/[\s.\-]/g, '').length < 6) problema = 'Escribe tu número de cédula o pasaporte.';
+    else if (pide.cedula && f.cedula.replace(/[\s.\-]/g, '').length < 6) problema = 'Escribe tu número de cédula o pasaporte.';
+    else if (pide.nacimiento && !f.nacimiento) problema = 'Falta tu fecha de nacimiento.';
+    else if (pide.telefono && f.telefono.replace(/\D/g, '').length < 9) problema = 'Falta tu número de WhatsApp.';
+    else if (pide.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo)) problema = 'Revisa tu correo electrónico.';
     else if (!$('fAcepta').checked) problema = 'Acepta el uso de tus datos para continuar.';
     if (problema) { err.textContent = problema; err.classList.remove('oculto'); return; }
     var b = $('fGuardar'); b.disabled = true; b.textContent = 'Guardando…';
@@ -861,7 +881,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 15;
+  var VERSION = 16;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })

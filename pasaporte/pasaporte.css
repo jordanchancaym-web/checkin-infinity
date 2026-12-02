@@ -117,6 +117,9 @@ button { font: inherit; cursor: pointer; }
 .formulario input:focus { border-color: var(--morado); }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ayuda { font-size: 12px; font-weight: 500; color: var(--morado); }
+.dato-fijo { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: #4F466A; }
+.dato-fijo b { font-size: 16px; font-weight: 600; color: var(--morado-osc); letter-spacing: 1px; padding: 12px 14px; border-radius: 14px; background: #EDE6D8; }
+.dato-fijo small { font-size: 12px; font-weight: 500; color: var(--gris-2); }
 .casilla { flex-direction: row !important; align-items: flex-start; gap: 10px !important; font-weight: 400 !important; line-height: 1.4; }
 .casilla input { width: 20px; height: 20px; margin: 0; accent-color: var(--morado); flex-shrink: 0; }
 .boton { border: 0; border-radius: 16px; padding: 15px; background: var(--morado); color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 8px 20px rgba(80, 24, 216, .25); width: 100%; }
