@@ -309,3 +309,29 @@ body.infinity .barra button.activo { color: #7A1BD2; }
 /* Amigos que trajo (los anota el guía) */
 .tarjeta-amigos { display: flex; align-items: center; gap: 14px; }
 .amigos-num { min-width: 52px; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-size: 36px; font-weight: 700; line-height: 1; color: var(--morado); }
+
+/* Tapa del pasaporte: entrada con brillo y apertura como un pasaporte de verdad (2 dic 2026) */
+.portada { overflow: hidden; transform-origin: left center; backface-visibility: hidden; }
+.portada::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .22) 50%, transparent 62%); background-size: 260% 100%; background-position: 130% 0; }
+.portada.entrando { animation: tapaEntra .55s ease-out both; }
+.portada.entrando::after { animation: tapaBrillo 1.3s ease-in-out .95s both; }
+.portada.entrando .portada-logo { animation: tapaLogo .7s cubic-bezier(.2, .8, .2, 1) .2s both; }
+.portada.entrando .portada-titulo { animation: tapaTitulo 1s cubic-bezier(.2, .8, .2, 1) .35s both; }
+.portada.entrando .portada-inf { animation: tapaSube .6s ease-out .95s both; }
+.portada.entrando .portada-chip { animation: tapaSube .5s ease-out 1.15s both, tapaRespira 2.4s ease-in-out 1.8s infinite; }
+.portada.abriendo { pointer-events: none; animation: abrirTapa .8s cubic-bezier(.55, .06, .3, 1) forwards; }
+@keyframes tapaEntra { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes tapaBrillo { 0% { opacity: 0; background-position: 130% 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; background-position: -30% 0; } }
+@keyframes tapaLogo { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+@keyframes tapaTitulo { from { opacity: 0; letter-spacing: 17px; filter: blur(6px); } to { opacity: 1; letter-spacing: 12px; filter: blur(0); } }
+@keyframes tapaSube { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes tapaRespira { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.12); opacity: .75; } }
+@keyframes abrirTapa {
+  0% { transform: perspective(1600px) rotateY(0); box-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+  100% { transform: perspective(1600px) rotateY(-108deg); box-shadow: 40px 0 60px rgba(20, 8, 60, .35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portada.entrando, .portada.entrando::after, .portada.entrando .portada-logo, .portada.entrando .portada-titulo,
+  .portada.entrando .portada-inf, .portada.entrando .portada-chip, .portada.abriendo { animation: none !important; }
+}

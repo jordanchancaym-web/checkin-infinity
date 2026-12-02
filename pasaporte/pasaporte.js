@@ -862,11 +862,27 @@
   });
 
   /* ---------- inicio ---------- */
+  /* Animación de la tapa (pedido de Jordan, 2 dic): entra con brillo y, al tocarla, se abre como un pasaporte de verdad.
+   * Con «reducir movimiento» en el celular no se anima. */
+  function sinMovimiento() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function mostrarPortada() {
+    var p = $('portada');
+    p.classList.remove('entrando', 'abriendo');
+    mostrar('portada', true);
+    if (!sinMovimiento()) { void p.offsetWidth; p.classList.add('entrando'); }
+  }
   function abrir() {
-    mostrar('portada', false);
+    var p = $('portada'), visible = !p.classList.contains('oculto');
     try { sessionStorage.setItem('pasaporteAbierto', '1'); } catch (e) {}
-    if (!datos) return;
-    if (datos.perfilCompleto) { mostrar('bienvenida', false); mostrar('app', true); } else mostrarFormulario();
+    if (datos) { if (datos.perfilCompleto) { mostrar('bienvenida', false); mostrar('app', true); } else mostrarFormulario(); }
+    if (!visible || !datos || sinMovimiento() || p.classList.contains('abriendo')) { if (!p.classList.contains('abriendo')) { p.classList.remove('entrando'); mostrar('portada', false); } return; }
+    var hecho = false;
+    var fin = function () { if (hecho) return; hecho = true; p.classList.remove('abriendo', 'entrando'); mostrar('portada', false); };
+    p.addEventListener('animationend', function alTerminar(e) {
+      if (e.target === p && e.animationName === 'abrirTapa') { p.removeEventListener('animationend', alTerminar); fin(); }
+    });
+    p.classList.add('abriendo');
+    setTimeout(fin, 1200);
   }
   $('portada').addEventListener('click', abrir);
 
@@ -876,7 +892,7 @@
       pintar();
       var yaAbierto = false;
       try { yaAbierto = sessionStorage.getItem('pasaporteAbierto') === '1'; } catch (e) {}
-      if (directo || yaAbierto) abrir(); else mostrar('portada', true);
+      if (directo || yaAbierto) abrir(); else mostrarPortada();
     }).catch(function (e) {
       estado(e.codigo === 'PASAPORTE' ? e.message : (e.message || 'No pudimos abrir tu pasaporte.'));
     });
@@ -886,7 +902,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 17;
+  var VERSION = 18;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
