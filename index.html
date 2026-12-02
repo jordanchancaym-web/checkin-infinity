@@ -18,10 +18,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="estilos.css?v=7">
+<link rel="stylesheet" href="estilos.css?v=8">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha256-vEDIoVGWI2sjFNsIVvcsoLSZgM1UE7jIUqc0n1/uCFk=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="app.js?v=7" defer></script>
+<script src="app.js?v=8" defer></script>
 </head>
 <body>
 <header class="bloque">
@@ -98,15 +98,15 @@
     <button id="accQR" class="boton-sec boton-ancho" type="button">Mostrar QR de su pasaporte</button>
     <button id="accFisico" class="boton-sec boton-ancho" type="button">Pasar sellos del pasaporte físico</button>
     <div id="accAcomp" class="acomp oculto">
-      <b class="acomp-titulo">Acompañantes de su Infinity</b>
+      <b class="acomp-titulo">Amigos que trajo</b>
       <span id="acompYa" class="nota"></span>
       <div class="acomp-fila">
         <button id="acompMenos" class="acomp-btn" type="button" aria-label="Uno menos">−</button>
         <b id="acompN" class="acomp-n" aria-live="polite">1</b>
         <button id="acompMas" class="acomp-btn" type="button" aria-label="Uno más">+</button>
-        <button id="acompSumar" class="boton-sec acomp-sumar" type="button">Sumar</button>
+        <button id="acompSumar" class="boton-sec acomp-sumar" type="button">Anotar</button>
       </div>
-      <span class="nota">Suman a «Amigos que viajaron contigo» en su pase. Ellos tienen 10 % en tours nacionales.</span>
+      <span id="acompNota" class="nota"></span>
     </div>
     <button id="accDeshacer" class="boton-peligro" type="button">Deshacer asistencia</button>
     <button id="accCancelar" class="enlace" type="button">Cancelar</button>

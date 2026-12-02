@@ -228,6 +228,11 @@
       if (n.num < d.nivel.num) punto.appendChild(svg('M5 12.5l4.5 4.5L19 7.5', '#5018D8', 14));
       ruta.appendChild(el('div', { clase: 'ruta-paso' + clase }, [punto, el('b', { texto: n.nombre }), el('small', { texto: n.rango })]));
     });
+    var amigos = d.amigos || 0;
+    $('rAmigos').textContent = amigos;
+    $('rAmigosTitulo').textContent = amigos === 1 ? 'Amigo que trajiste' : 'Amigos que trajiste';
+    $('rAmigosTexto').textContent = amigos ? '¡Gracias por compartir Explore It! Cada amigo que viaja contigo queda anotado aquí.'
+                                           : 'Cuando viajes con amigos, el guía los anota aquí.';
     var lista = $('rPremios'); vaciar(lista);
     d.premios.forEach(function (p) {
       var faltan = p.sellos - (d.viajesPremios != null ? d.viajesPremios : d.viajes);
@@ -881,7 +886,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 16;
+  var VERSION = 17;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })

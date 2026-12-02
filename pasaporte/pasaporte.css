@@ -305,3 +305,7 @@ body.infinity .pastilla-inf .inf-icono { color: #F72585; }
 body.infinity .avatar-mas { background: #F72585; border-color: #6A1CD6; }
 body.infinity .barra button { color: rgba(255, 255, 255, .88); }
 body.infinity .barra button.activo { color: #7A1BD2; }
+
+/* Amigos que trajo (los anota el guía) */
+.tarjeta-amigos { display: flex; align-items: center; gap: 14px; }
+.amigos-num { min-width: 52px; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-size: 36px; font-weight: 700; line-height: 1; color: var(--morado); }
