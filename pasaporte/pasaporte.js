@@ -107,6 +107,9 @@
     $('pIniciales').textContent = iniciales(d.nombre);
     pintarAvatar();
     $('pNivel').textContent = d.nivel.num ? 'Nivel ' + d.nivel.num + ' · ' + d.nivel.nombre : 'Viajero nuevo';
+    // Socios del Infinity: el pasaporte toma el degradado de la campaña y dice «Infinity».
+    document.body.classList.toggle('infinity', !!d.infinity);
+    $('pEtiqueta').textContent = d.infinity ? 'PASAPORTE INFINITY' : 'PASAPORTE';
     $('pViajes').textContent = d.viajes; $('pSellos').textContent = d.coleccion; $('pTotal').textContent = '/' + d.total;
     $('pPaises').textContent = d.paises; $('pPaisesTxt').textContent = d.paises === 1 ? 'país' : 'países';
     pintarPremioCercano(); pintarSellos(); pintarViajes(); pintarPremios(); pintarWallet(); pintarTarjetaQR();
@@ -856,7 +859,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 12;
+  var VERSION = 13;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })

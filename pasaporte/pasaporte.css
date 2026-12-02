@@ -283,3 +283,21 @@ body.quieto { overflow: hidden; }
   .boleto-logo { height: min(calc(var(--alto) * .085), 7cqw); }
   .boleto-cabeza span { font-size: min(calc(var(--alto) * .031), 2.5cqw); letter-spacing: min(3px, .45cqw); }
 }
+
+/* Socios del Infinity: degradado multicolor como los posts del Infinity 2027 (cian, morado y magenta) y la palabra «Infinity» */
+.portada-inf, .pastilla-inf { display: none; }
+.nivel-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+body.infinity { --grad-inf: linear-gradient(32deg, #3A8DF0 0%, #5018D8 34%, #8E1FD0 66%, #F72585 100%); }
+body.infinity .bloque, body.infinity .barra, body.infinity .boleto-cabeza { background: var(--grad-inf); }
+body.infinity .portada { background-color: #6A1CD6;
+  background-image: linear-gradient(90deg, rgba(20, 4, 70, .28) 0, rgba(20, 4, 70, .08) 18px, transparent 34px), var(--grad-inf); }
+body.infinity .portada-titulo { flex-direction: column; justify-content: center; }
+body.infinity .portada-inf { display: flex; align-items: center; gap: 9px; margin-top: 14px; font-size: 14px; font-weight: 600; letter-spacing: 8px; margin-right: -8px; color: #fff; }
+body.infinity .bloque .etiqueta, body.infinity .bloque-texto, body.infinity .cifras small, body.infinity .cifras > div > span,
+body.infinity .boleto-cabeza span { color: rgba(255, 255, 255, .86); }
+body.infinity .nivel { background: rgba(255, 255, 255, .2); }
+body.infinity .pastilla-inf { display: inline-flex; align-items: center; gap: 5px; background: #fff; color: #8E1FD0; border-radius: 999px; padding: 4px 11px 4px 9px; font-size: 12px; font-weight: 700; }
+body.infinity .pastilla-inf .inf-icono { color: #F72585; }
+body.infinity .avatar-mas { background: #F72585; border-color: #6A1CD6; }
+body.infinity .barra button { color: rgba(255, 255, 255, .88); }
+body.infinity .barra button.activo { color: #7A1BD2; }
