@@ -18,6 +18,270 @@
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 
+  /* ---------- idioma: español o inglés (turistas extranjeros; pedido de Jordan, 2 dic 2026) ----------
+   * La primera vez sale el idioma del celular y arriba del formulario puede cambiarlo («Español | English»);
+   * también abajo del pasaporte. Se guarda en su fila de Viajeros (columna S): con eso su pase de Wallet y sus
+   * avisos salen en ese idioma. Los textos en inglés están en EN, con el texto en español como clave. */
+  function idiomaCelular() {
+    var l = '';
+    try { l = String((navigator.languages && navigator.languages[0]) || navigator.language || ''); } catch (e) { l = ''; }
+    return !l || /^es\b/i.test(l) ? 'es' : 'en';
+  }
+  var LANG = leer('idioma');
+  if (LANG !== 'es' && LANG !== 'en') LANG = idiomaCelular();
+
+  var EN = {
+    // carga y errores
+    'Abriendo tu pasaporte…': 'Opening your passport…',
+    'El servidor no respondió bien. Intenta otra vez.': 'The server did not respond properly. Please try again.',
+    'Algo falló. Intenta otra vez.': 'Something went wrong. Please try again.',
+    'No hay conexión. Revisa el internet e intenta otra vez.': 'No connection. Check your internet and try again.',
+    'No pudimos abrir tu pasaporte.': "We couldn't open your passport.",
+    'Abre tu pasaporte con el link que te mandó Explore It por WhatsApp.': 'Open your passport with the link Explore It sent you on WhatsApp.',
+    'Este link de pasaporte no existe. Pídele el tuyo a Explore It.': "This passport link doesn't exist. Ask Explore It for yours.",
+    'Algo falló en el servidor. Intenta otra vez en un momento.': 'Something went wrong on our server. Please try again in a moment.',
+    'Pedido inválido.': 'Invalid request.',
+    'Hay otro registro en curso. Intenta otra vez en unos segundos.': 'Another update is in progress. Please try again in a few seconds.',
+    'Revisa tus nombres y apellidos.': 'Check your first and last names.',
+    'Revisa tu fecha de nacimiento.': 'Check your date of birth.',
+    'Para guardar tus datos necesitamos que aceptes su uso.': 'To save your details, we need you to accept how we use them.',
+    'Revisa tu número de WhatsApp.': 'Check your WhatsApp number.',
+    'Revisa tu correo electrónico.': 'Check your email.',
+    'Falta tu fecha de nacimiento.': 'Your date of birth is missing.',
+    'Revisa tu número de cédula o pasaporte.': 'Check your ID or passport number.',
+    'Por ahora no podemos crear más pases de Wallet. Tu pasaporte web funciona igual: muéstrale ese QR al guía.': "We can't create more Wallet passes right now. Your web passport works just the same: show that QR to your guide.",
+    'No se pudo crear tu pase. Intenta otra vez en un momento.': "We couldn't create your pass. Please try again in a moment.",
+    'El archivo llegó incompleto. Vuelve a subirlo.': 'The file arrived incomplete. Please upload it again.',
+    'El archivo todavía no termina de subir.': "The file hasn't finished uploading yet.",
+    'Ese archivo no es una foto ni un video.': "That file isn't a photo or a video.",
+    'Esta subida ya venció. Vuelve a elegir el archivo.': 'This upload expired. Please choose the file again.',
+    'No encontré ese archivo.': "I couldn't find that file.",
+    'No se pudo empezar a subir. Intenta otra vez en un momento.': "The upload couldn't start. Please try again in a moment.",
+    'Se cortó la subida. Intenta otra vez.': 'The upload was interrupted. Please try again.',
+    'Subiste muchísimo en poco tiempo. Sigue en unas horas.': "You've uploaded a lot in a short time. Continue in a few hours.",
+    'Todavía no tienes este sello.': "You don't have this stamp yet.",
+    // título y portada
+    'Pasaporte Explore It': 'Explore It Passport',
+    'Abrir mi pasaporte': 'Open my passport',
+    // primera vez
+    'PASAPORTE': 'PASSPORT',
+    'PASAPORTE INFINITY': 'INFINITY PASSPORT',
+    '¡Hola!': 'Hi!',
+    '¡Hola, {nombre}!': 'Hi, {nombre}!',
+    'viajero': 'traveler',
+    'Antes de abrir tu pasaporte, completa tus datos. Solo te lo pedimos esta vez.': 'Before you open your passport, fill in your details. We only ask this once.',
+    'Revisa que tus datos estén bien y corrige lo que haga falta. Solo te lo pedimos esta vez.': 'Check that your details are right and fix anything that needs it. We only ask this once.',
+    'Nombres': 'First name(s)',
+    'Apellidos': 'Last name(s)',
+    'Cédula o pasaporte': 'ID or passport number',
+    'Si no es la tuya, escríbenos al WhatsApp +593 96 080 0480.': "If it isn't yours, message us on WhatsApp at +593 96 080 0480.",
+    'Fecha de nacimiento': 'Date of birth',
+    'En tu cumpleaños te llega un regalo de Explore It.': 'On your birthday you get a gift from Explore It.',
+    'Si tu número no es de Ecuador, ponle el código de tu país (por ejemplo, +1).': "If your number isn't from Ecuador, include your country code (for example, +1).",
+    'Correo electrónico': 'Email',
+    'Acepto que Explore It guarde mis datos para mi pasaporte y mis viajes.': 'I agree that Explore It may store my details for my passport and my trips.',
+    'Quiero recibir salidas nuevas y promociones por WhatsApp o correo (opcional).': 'I want to get new trips and deals by WhatsApp or email (optional).',
+    'Guardar y abrir mi pasaporte': 'Save and open my passport',
+    'Guardando…': 'Saving…',
+    'Tus datos solo los ve Explore It. No los compartimos.': 'Only Explore It sees your details. We never share them.',
+    'Escribe tus nombres y apellidos.': 'Enter your first and last names.',
+    'Escribe tu número de cédula o pasaporte.': 'Enter your ID or passport number.',
+    'Falta tu número de WhatsApp.': 'Your WhatsApp number is missing.',
+    'Acepta el uso de tus datos para continuar.': 'Accept the use of your details to continue.',
+    '0912345678': 'AB1234567',
+    '099 123 4567': '+1 555 123 4567',
+    'tucorreo@gmail.com': 'you@email.com',
+    // pasaporte
+    'N.º {id}': 'No. {id}',
+    'Cambiar tu foto de perfil': 'Change your profile photo',
+    'Nivel {n} · {nombre}': 'Level {n} · {nombre}',
+    'Viajero nuevo': 'New traveler',
+    'Viajero': 'Traveler', 'Explorador': 'Explorer', 'Leyenda': 'Legend',
+    'Viajando con Explore It desde {fecha}': 'Traveling with Explore It since {fecha}',
+    'viajes': 'trips', 'sellos': 'stamps', 'país': 'country', 'países': 'countries',
+    'Tu QR para el check-in': 'Your check-in QR',
+    'Muéstraselo al guía el día del viaje': 'Show it to your guide on the day of the trip',
+    'Aún no tienes viajes reservados': "You don't have any trips booked yet",
+    'Ver mi pase de Wallet': 'View my Wallet pass',
+    'Agregar a Apple Wallet': 'Add to Apple Wallet',
+    'Agregar a Google Wallet': 'Add to Google Wallet',
+    'Agregar a mi Wallet': 'Add to my Wallet',
+    'Preparando tu pase…': 'Preparing your pass…',
+    'No se pudo abrir tu pase. Intenta otra vez.': "We couldn't open your pass. Please try again.",
+    '¡Desbloqueado! Se aplica en tu próxima reserva.': 'Unlocked! It applies to your next booking.',
+    'Te falta 1 sello para desbloquearlo.': '1 more stamp to unlock it.',
+    'Te faltan {n} sellos para desbloquearlo.': '{n} more stamps to unlock it.',
+    'a los {n} sellos': 'at {n} stamps',
+    'Ecuador · {c}': 'Ecuador · {c}',
+    'El mundo · {c}': 'The world · {c}',
+    'Sello {nombre}': 'Stamp: {nombre}',
+    'Ver los recuerdos de {nombre}': 'See your memories from {nombre}',
+    'Pasaporte físico': 'Paper passport',
+    // premios de viajes
+    'Buff Explore It': 'Explore It buff',
+    'Taza Explore It': 'Explore It mug',
+    '10 % en campamentos y full days, y 5 % en paquetes de 3 y 4 días': '10% off camping trips and full days, 5% off 3- and 4-day packages',
+    'Rompevientos negra Explore It': 'Black Explore It windbreaker',
+    'Camping gratis': 'Free camping trip',
+    '25 % de descuento en un viaje internacional': '25% off an international trip',
+    // viajes
+    'PRÓXIMOS VIAJES': 'UPCOMING TRIPS',
+    '¿A dónde vamos ahora?': 'Where are we going next?',
+    'Toca un viaje para ver su PDF con el itinerario.': 'Tap a trip to see its PDF with the itinerary (in Spanish).',
+    'Hola, quiero información del viaje {viaje} ({fecha}) 🙌': "Hi! I'd like information about the {viaje} trip ({fecha}) 🙌",
+    'Reservado': 'Booked', 'Internacional': 'International', 'Ecuador': 'Ecuador',
+    '+{n} fecha': '+{n} date', '+{n} fechas': '+{n} dates',
+    'Sello que ganas': 'Stamp you earn',
+    'Tu próxima salida': 'Your next trip', 'Tus próximas salidas': 'Your next trips',
+    'Próximas salidas': 'Upcoming departures',
+    'Pronto anunciamos nuevas salidas.': 'New departures coming soon.',
+    // recompensas
+    'RECOMPENSAS': 'REWARDS',
+    'Eres {nombre}': "You're a {nombre}",
+    '¡Bienvenido a tu pasaporte!': 'Welcome to your passport!',
+    'Tu beneficio: {b}. ': 'Your perk: {b}. ',
+    '5 % de descuento siempre': '5% off, always', '10 % de descuento siempre': '10% off, always',
+    'Te falta 1 sello para llegar a {nombre}': '1 more stamp to reach {nombre}',
+    'Te faltan {n} sellos para llegar a {nombre}': '{n} more stamps to reach {nombre}',
+    'Llegaste al nivel más alto. ¡Eres leyenda!': "You reached the top level. You're a legend!",
+    'Socio Infinity: tus viajes nacionales son ilimitados.': 'Infinity member: your national trips are unlimited.',
+    '{a}–{b} sellos': '{a}–{b} stamps', '{a} o más': '{a} or more',
+    '{b} siempre': '{b} off, always',
+    'Explorador que trajiste': 'Explorer you brought', 'Exploradores que trajiste': 'Explorers you brought',
+    'explorador que trajiste': 'explorer you brought', 'exploradores que trajiste': 'explorers you brought',
+    'Toca para ver tus referidos y beneficios.': 'Tap to see your referrals and perks.',
+    'Tienes ${d} de crédito. Ganas ${p} por cada explorador que traigas.': 'You have ${d} in credit. You earn ${p} for every explorer you bring.',
+    'Ganas ${p} de crédito por cada explorador que traigas. Toca para ver cómo.': 'Earn ${p} in credit for every explorer you bring. Tap to see how.',
+    '¡Gracias por compartir Explore It! Toca para ver tus referidos.': 'Thanks for sharing Explore It! Tap to see your referrals.',
+    'Invita a tus amigos a viajar. Toca para ver cómo.': 'Invite your friends to travel. Tap to see how.',
+    'Premios por viajes': 'Rewards for trips',
+    '{n} SELLO': '{n} STAMP', '{n} SELLOS': '{n} STAMPS',
+    'Desbloqueado': 'Unlocked',
+    'Te falta 1 sello': '1 stamp to go', 'Te faltan {n} sellos': '{n} stamps to go',
+    'Como socio Infinity, tus viajes nacionales ya son ilimitados: los premios, los descuentos por nivel y el crédito por referidos no aplican para el Infinity.': 'As an Infinity member, your national trips are already unlimited: rewards, level discounts and referral credit do not apply to Infinity.',
+    'Ganas tu sello cuando el guía escanea tu QR en la salida.': 'You earn your stamp when the guide scans your QR at departure.',
+    'Tus sellos no vencen. El premio se usa en tu siguiente reserva.': 'Your stamps never expire. You use each reward on your next booking.',
+    'Los premios cuentan tus viajes desde diciembre de 2026, cuando lanzamos el pasaporte. Tus viajes anteriores suman para tu nivel y tus sellos.': 'Rewards count your trips since December 2026, when we launched the passport. Your earlier trips count toward your level and your stamps.',
+    // referidos
+    'Tus referidos': 'Your referrals',
+    'REFERIDOS': 'REFERRALS',
+    'Tu código de referido': 'Your referral code',
+    'Invitar a un amigo por WhatsApp': 'Invite a friend on WhatsApp',
+    '¡Vente a viajar conmigo con Explore It! Escríbeles al WhatsApp +593 96 080 0480 y diles que vas de parte de {nombre} (código {id}). https://wa.me/593960800480': "Come travel with me with Explore It! Message them on WhatsApp at +593 96 080 0480 and tell them {nombre} sent you (code {id}). https://wa.me/593960800480",
+    'Tu amigo le escribe a Explore It con tu código y, el día del viaje, el guía lo anota en tu pasaporte.': 'Your friend messages Explore It with your code and, on the day of the trip, the guide adds them to your passport.',
+    'Beneficios por traer exploradores': 'Perks for bringing explorers',
+    'Tu crédito para tu próxima reserva': 'Your credit for your next booking',
+    '{n} EXPLORADOR': '{n} EXPLORER', '{n} EXPLORADORES': '{n} EXPLORERS',
+    'Te falta 1 explorador': '1 explorer to go', 'Te faltan {n} exploradores': '{n} explorers to go',
+    'Ganas ${p} por cada explorador que traigas': 'You earn ${p} for every explorer you bring',
+    ' (ya usaste ${u} de ${g}).': ' (you already used ${u} of ${g}).',
+    '. Se descuenta de tu próxima reserva.': '. It comes off your next booking.',
+    'Muy pronto vas a ganar premios por cada explorador que traigas. Ya los estamos contando.': "Very soon you'll earn rewards for every explorer you bring. We're already counting them.",
+    'Como socio Infinity, tus exploradores tienen 10 % de descuento en tours nacionales. El crédito por referidos no aplica para el Infinity.': 'As an Infinity member, your explorers get 10% off national tours. Referral credit does not apply to Infinity.',
+    'Tus viajes con exploradores': 'Your trips with explorers',
+    'Todavía no hay viajes con exploradores. ¡El primero puede ser el próximo!': 'No trips with explorers yet. The first one could be your next!',
+    'Kit de stickers Explore It': 'Explore It sticker kit',
+    '10 % en tu próximo viaje nacional': '10% off your next national trip',
+    'Un full day gratis, a elección': 'A free full-day trip of your choice',
+    'Cerrar': 'Close',
+    // navegación
+    'Secciones del pasaporte': 'Passport sections',
+    'Pasaporte': 'Passport', 'Viajes': 'Trips', 'Premios': 'Rewards',
+    // pase de abordar
+    'Tu pase de abordar para el check-in': 'Your boarding pass for check-in',
+    'PASE DE ABORDAR': 'BOARDING PASS', 'DESDE': 'FROM', 'HACIA': 'TO', 'PASAJERO': 'PASSENGER', 'FECHA': 'DATE',
+    'Aún no has planeado ningún viaje': "You haven't planned any trips yet",
+    'Cuando reserves, aquí aparece tu pase de abordar con el QR para el check-in.': 'Once you book, your boarding pass with the check-in QR shows up here.',
+    '¿Te gustaría ver las aventuras disponibles?': 'Want to see the adventures available?',
+    'Código QR para el check-in': 'Check-in QR code',
+    'Muéstraselo al guía · sube el brillo': 'Show it to your guide · turn up the brightness',
+    'Tu próximo sello': 'Your next stamp',
+    'Viaje {i} de {n}  ›': 'Trip {i} of {n}  ›',
+    // foto de perfil
+    'Tu foto de perfil': 'Your profile photo',
+    'Tu foto de pasaporte': 'Your passport photo',
+    'Muévela con el dedo y acércala con la barra.': 'Drag it with your finger and zoom with the slider.',
+    'Vista previa de tu foto': 'Preview of your photo',
+    'Acercar la foto': 'Zoom the photo',
+    'Usar esta foto': 'Use this photo',
+    'Elegir otra': 'Choose another',
+    'Elige una foto.': 'Choose a photo.',
+    'Subiendo…': 'Uploading…',
+    'Subiendo… {p} %': 'Uploading… {p}%',
+    '¡Listo! Ya tienes foto en tu pasaporte.': 'Done! Your passport has a photo now.',
+    'No se pudo subir. Intenta otra vez.': "Couldn't upload. Please try again.",
+    'No pude abrir esa foto. Prueba con otra.': "I couldn't open that photo. Try another one.",
+    'No pude leer el archivo.': "I couldn't read the file.",
+    'La subida no terminó. Intenta otra vez.': "The upload didn't finish. Please try again.",
+    // recuerdos
+    'Recuerdos del sello': 'Stamp memories',
+    'SELLO': 'STAMP', 'SELLO N.º {n}': 'STAMP NO. {n}',
+    'Del pasaporte físico': 'From your paper passport',
+    'Abriendo tus recuerdos…': 'Opening your memories…',
+    ' · Guía: {g}': ' · Guide: {g}',
+    ' · {n} visitas': ' · {n} visits',
+    'Del viaje': 'From the trip', 'Mías': 'Mine',
+    'Del viaje · {n}': 'From the trip · {n}', 'Mías · {n}': 'Mine · {n}',
+    'Ver el recuerdo': 'Play the memory', 'Pausar el recuerdo': 'Pause the memory',
+    'RECUERDO': 'MEMORY',
+    'Ver video': 'View video', 'Ver foto': 'View photo',
+    'No se subió': 'Not uploaded', ' Toca para reintentar.': ' Tap to retry.',
+    'En cola': 'Queued', 'Preparando…': 'Preparing…',
+    'Fotos y videos del equipo de Explore It, solo para los viajeros de esta salida.': 'Photos and videos from the Explore It team, only for travelers on this trip.',
+    'Cuando Explore It suba las fotos y videos de esta salida, van a aparecer aquí.': 'When Explore It uploads the photos and videos from this trip, they will show up here.',
+    'Subir': 'Upload',
+    'Subiendo… no cierres esta página hasta que termine.': "Uploading… don't close this page until it's done.",
+    'Sube tus fotos y videos de este viaje. Se guardan en Explore It y solo se ven desde tu pasaporte.': 'Upload your photos and videos from this trip. They are saved with Explore It and only show in your passport.',
+    'Un video pesa más de 1 GB: recórtalo y vuelve a subirlo.': 'One video is over 1 GB: trim it and upload it again.',
+    '{n} videos pesan más de 1 GB: recórtalos y vuelve a subirlos.': '{n} videos are over 1 GB: trim them and upload them again.',
+    'Se cortó la subida.': 'The upload was interrupted.',
+    '¡Listo! Tus recuerdos ya están en tu pasaporte.': 'Done! Your memories are now in your passport.',
+    // visor
+    'Foto o video': 'Photo or video', 'Foto': 'Photo', 'Video': 'Video',
+    'Eliminar': 'Delete', 'Anterior': 'Previous', 'Siguiente': 'Next',
+    '{i} de {n}': '{i} of {n}',
+    '¿Eliminar este video de tu pasaporte?': 'Delete this video from your passport?',
+    '¿Eliminar esta foto de tu pasaporte?': 'Delete this photo from your passport?',
+    'Eliminado.': 'Deleted.'
+  };
+
+  function t(s, v) {
+    var r = (LANG === 'en' && Object.prototype.hasOwnProperty.call(EN, s)) ? EN[s] : s;
+    return v ? r.replace(/\{(\w+)\}/g, function (m, k) { return v[k] !== undefined && v[k] !== null ? String(v[k]) : m; }) : r;
+  }
+  /** «Te faltan {n} sellos» / «Te falta 1 sello», ya traducido. */
+  function tn(n, uno, varios, v) { var o = v || {}; o.n = n; return t(n === 1 ? uno : varios, o); }
+  var MESES_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var MESES_ES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  /** «diciembre de 2026» (lo arma el servidor) → «December 2026». */
+  function mesYAnio(texto) {
+    var m = String(texto || '').match(/^([a-záéíóú]+) de (\d{4})$/i), i = m ? MESES_ES_LARGOS.indexOf(m[1].toLowerCase()) : -1;
+    return LANG === 'en' && i >= 0 ? MESES_EN[i] + ' ' + m[2] : String(texto || '');
+  }
+  /** Rango de un nivel que manda el servidor («1–4 sellos», «10 o más»). */
+  function tRango(r) {
+    var a = String(r || '').match(/^(\d+)–(\d+) sellos$/), b = String(r || '').match(/^(\d+) o más$/);
+    return a ? t('{a}–{b} sellos', { a: a[1], b: a[2] }) : (b ? t('{a} o más', { a: b[1] }) : String(r || ''));
+  }
+  function porcentaje(x) { return LANG === 'en' ? String(x).replace(/(\d) %/g, '$1%') : String(x); }
+
+  // Textos fijos de la página: los que tienen data-t y los atributos aria-label y placeholder
+  var fijos = [], atributos = [];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { fijos.push({ n: n, es: n.textContent }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[aria-label], [placeholder]'), function (n) {
+    ['aria-label', 'placeholder'].forEach(function (a) { if (n.hasAttribute(a)) atributos.push({ n: n, a: a, es: n.getAttribute(a) }); });
+  });
+  function aplicarIdioma() {
+    document.documentElement.lang = LANG;
+    document.title = t('Pasaporte Explore It');
+    fijos.forEach(function (x) { x.n.textContent = t(x.es); });
+    atributos.forEach(function (x) { x.n.setAttribute(x.a, t(x.es)); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-idioma]'), function (b) {
+      var si = b.getAttribute('data-idioma') === LANG;
+      b.classList.toggle('activo', si); b.setAttribute('aria-pressed', si ? 'true' : 'false');
+    });
+  }
+
   var token = '';
   try { token = (new URLSearchParams(window.location.search).get('t') || '').trim(); } catch (e) { token = ''; }
   if (token) guardar('pasaporteToken', token); else token = leer('pasaporteToken');
@@ -56,20 +320,22 @@
       body: JSON.stringify({ fn: fn, args: args }), credentials: 'omit', cache: 'no-store', redirect: 'follow',
       referrerPolicy: 'no-referrer', signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
-      return r.json().catch(function () { throw nuevoError('El servidor no respondió bien. Intenta otra vez.'); });
+      return r.json().catch(function () { throw nuevoError(t('El servidor no respondió bien. Intenta otra vez.')); });
     }).then(function (j) {
-      if (!j || !j.ok) throw nuevoError((j && j.error) || 'Algo falló. Intenta otra vez.', j && j.codigo);
+      if (!j || !j.ok) throw nuevoError(t((j && j.error) || 'Algo falló. Intenta otra vez.'), j && j.codigo);
       return j.datos;
     }, function (e) {
       if (e && typeof e.codigo === 'string') throw e;
-      throw nuevoError('No hay conexión. Revisa el internet e intenta otra vez.');
+      throw nuevoError(t('No hay conexión. Revisa el internet e intenta otra vez.'));
     }).finally(function () { if (reloj) clearTimeout(reloj); });
   }
 
-  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var MESES_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var MESES_EN_CORTOS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function partes(f) { var m = String(f || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? { d: +m[1], m: +m[2], a: m[3] } : null; }
-  /** «09/01/2027 al 10/01/2027» → «9 – 10 ene 2027» */
+  /** «09/01/2027 al 10/01/2027» → «9 – 10 ene 2027» (en inglés, «9 – 10 Jan 2027») */
   function fechaBonita(f) {
+    var MESES = LANG === 'en' ? MESES_EN_CORTOS : MESES_ES;
     var trozos = String(f || '').split(' al ');
     var a = partes(trozos[0]), b = partes(trozos[1]);
     if (!a) return String(f || '');
@@ -83,7 +349,6 @@
     return String(nombre || '').split(/\s+/).filter(function (w) { return w.length > 1; }).slice(0, 2)
       .map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
   }
-  function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
 
   function dibujarQR(canvas, texto) {
     if (typeof window.qrcode !== 'function') return;
@@ -101,19 +366,19 @@
   /* ---------- pintar el pasaporte ---------- */
   function pintar() {
     var d = datos;
-    $('pId').textContent = 'N.º ' + d.id; $('bId').textContent = 'N.º ' + d.id; $('qrId').textContent = d.id;
+    $('pId').textContent = t('N.º {id}', { id: d.id }); $('bId').textContent = t('N.º {id}', { id: d.id }); $('qrId').textContent = d.id;
     $('pNombre').textContent = d.nombre; $('qrNombre').textContent = d.nombre;
     $('vNombre').textContent = d.nombre; $('rNombre').textContent = d.nombre;
     $('pIniciales').textContent = iniciales(d.nombre);
     pintarAvatar();
-    $('pNivel').textContent = d.nivel.num ? 'Nivel ' + d.nivel.num + ' · ' + d.nivel.nombre : 'Viajero nuevo';
+    $('pNivel').textContent = d.nivel.num ? t('Nivel {n} · {nombre}', { n: d.nivel.num, nombre: t(d.nivel.nombre) }) : t('Viajero nuevo');
     // Socios del Infinity: el pasaporte toma el degradado de la campaña y dice «Infinity».
     document.body.classList.toggle('infinity', !!d.infinity);
-    $('pEtiqueta').textContent = d.infinity ? 'PASAPORTE INFINITY' : 'PASAPORTE';
-    $('pDesde').textContent = d.viajandoDesde ? 'Viajando con Explore It desde ' + d.viajandoDesde : '';
+    $('pEtiqueta').textContent = t(d.infinity ? 'PASAPORTE INFINITY' : 'PASAPORTE');
+    $('pDesde').textContent = d.viajandoDesde ? t('Viajando con Explore It desde {fecha}', { fecha: mesYAnio(d.viajandoDesde) }) : '';
     mostrar('pDesde', !!d.viajandoDesde);
     $('pViajes').textContent = d.viajes; $('pSellos').textContent = d.coleccion; $('pTotal').textContent = '/' + d.total;
-    $('pPaises').textContent = d.paises; $('pPaisesTxt').textContent = d.paises === 1 ? 'país' : 'países';
+    $('pPaises').textContent = d.paises; $('pPaisesTxt').textContent = t(d.paises === 1 ? 'país' : 'países');
     pintarPremioCercano(); pintarSellos(); pintarViajes(); pintarPremios(); pintarWallet(); pintarTarjetaQR();
     dibujarQR($('qrMini'), d.id);
   }
@@ -122,19 +387,21 @@
   var SISTEMA = (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
     ? 'apple' : (/Android/i.test(navigator.userAgent) ? 'google' : '');
   function textoWallet() {
-    if (datos && datos.wallet) return 'Ver mi pase de Wallet';
-    return SISTEMA === 'apple' ? 'Agregar a Apple Wallet' : (SISTEMA === 'google' ? 'Agregar a Google Wallet' : 'Agregar a mi Wallet');
+    if (datos && datos.wallet) return t('Ver mi pase de Wallet');
+    return t(SISTEMA === 'apple' ? 'Agregar a Apple Wallet' : (SISTEMA === 'google' ? 'Agregar a Google Wallet' : 'Agregar a mi Wallet'));
   }
   function pintarWallet() { $('walletTexto').textContent = textoWallet(); mostrar('botonWallet', true); }
   $('botonWallet').addEventListener('click', function () {
     var b = $('botonWallet'), err = $('walletError');
     if (b.disabled) return;
     err.classList.add('oculto');
-    b.disabled = true; $('walletTexto').textContent = 'Preparando tu pase…';
-    llamar('wallet', token).then(function (r) {
+    b.disabled = true; $('walletTexto').textContent = t('Preparando tu pase…');
+    // El pase se crea en el idioma guardado: si el que ve en pantalla todavía no se guardó, se guarda antes
+    var antes = datos.idioma === LANG ? Promise.resolve() : llamar('idioma', token, LANG).then(function () { datos.idioma = LANG; }, function () {});
+    antes.then(function () { return llamar('wallet', token); }).then(function (r) {
       datos.wallet = true;
       var destino = (SISTEMA === 'apple' && r.apple) || (SISTEMA === 'google' && r.google) || r.link;
-      if (!/^https:\/\/(api|app)\.epasscard\.com\//.test(String(destino || ''))) throw nuevoError('No se pudo abrir tu pase. Intenta otra vez.');
+      if (!/^https:\/\/(api|app)\.epasscard\.com\//.test(String(destino || ''))) throw nuevoError(t('No se pudo abrir tu pase. Intenta otra vez.'));
       window.location.href = destino;
     }).catch(function (e) {
       err.textContent = e.message; err.classList.remove('oculto');
@@ -153,10 +420,10 @@
     var cuentan = datos.viajesPremios != null ? datos.viajesPremios : datos.viajes;
     for (var i = 0; i < p.sellos; i++) puntos.appendChild(el('i', { clase: i < cuentan ? 'lleno' : '' }));
     var faltan = p.sellos - cuentan;
-    var texto = p.listo ? '¡Desbloqueado! Se aplica en tu próxima reserva.' : 'Te ' + (faltan === 1 ? 'falta 1 sello' : 'faltan ' + faltan + ' sellos') + ' para desbloquearlo.';
+    var texto = p.listo ? t('¡Desbloqueado! Se aplica en tu próxima reserva.') : tn(faltan, 'Te falta 1 sello para desbloquearlo.', 'Te faltan {n} sellos para desbloquearlo.');
     caja.appendChild(icono);
     caja.appendChild(el('div', { clase: 'tarjeta-textos', estilo: { gap: '6px' } }, [
-      el('div', { clase: 'premio-fila' }, [el('b', { texto: p.premio }), el('small', { texto: 'a los ' + p.sellos + ' sellos' })]),
+      el('div', { clase: 'premio-fila' }, [el('b', { texto: t(p.premio) }), el('small', { texto: t('a los {n} sellos', { n: p.sellos }) })]),
       puntos,
       el('span', { clase: 'premio-estado' + (p.listo ? ' listo' : ''), texto: texto })
     ]));
@@ -170,14 +437,14 @@
     var ec = datos.sellos.filter(function (s) { return s.tipo === 'Nacional'; });
     var mu = datos.sellos.filter(function (s) { return s.tipo !== 'Nacional'; });
     var cuenta = function (l) { return l.filter(function (s) { return s.ganado; }).length + '/' + l.length; };
-    $('segEc').textContent = 'Ecuador · ' + cuenta(ec); $('segMu').textContent = 'El mundo · ' + cuenta(mu);
+    $('segEc').textContent = t('Ecuador · {c}', { c: cuenta(ec) }); $('segMu').textContent = t('El mundo · {c}', { c: cuenta(mu) });
     lista.forEach(function (s) {
       var celda;
       if (s.ganado) {
-        var img = el('img', { attrs: { src: s.img, alt: 'Sello ' + s.nombre, loading: 'lazy' }, estilo: { '--r': giro(s.clave) + 'deg', transform: 'rotate(' + giro(s.clave) + 'deg)' } });
+        var img = el('img', { attrs: { src: s.img, alt: t('Sello {nombre}', { nombre: s.nombre }), loading: 'lazy' }, estilo: { '--r': giro(s.clave) + 'deg', transform: 'rotate(' + giro(s.clave) + 'deg)' } });
         if (vistos.indexOf(s.clave) < 0) img.className = 'sello-nuevo';
-        celda = el('button', { clase: 'celda', attrs: { type: 'button', 'aria-label': 'Ver los recuerdos de ' + s.nombre } },
-          [img, el('span', { clase: 'fecha', texto: s.fisico ? 'Pasaporte físico' : fechaBonita(s.fecha) + (s.veces > 1 ? ' · x' + s.veces : '') })]);
+        celda = el('button', { clase: 'celda', attrs: { type: 'button', 'aria-label': t('Ver los recuerdos de {nombre}', { nombre: s.nombre }) } },
+          [img, el('span', { clase: 'fecha', texto: s.fisico ? t('Pasaporte físico') : fechaBonita(s.fecha) + (s.veces > 1 ? ' · x' + s.veces : '') })]);
         celda.addEventListener('click', function () { abrirRecuerdo(s); });
       } else {
         celda = el('div', { clase: 'celda' }, [el('div', { clase: 'falta', texto: '?' }), el('span', { clase: 'nombre', texto: s.nombre })]);
@@ -188,13 +455,13 @@
   }
 
   function tarjetaViaje(v) {
-    var link = v.pdf || ('https://wa.me/' + WHATSAPP_EXPLOREIT + '?text=' + encodeURIComponent('Hola, quiero información del viaje ' + v.viaje + ' (' + fechaBonita(v.fecha) + ') 🙌'));
+    var link = v.pdf || ('https://wa.me/' + WHATSAPP_EXPLOREIT + '?text=' + encodeURIComponent(t('Hola, quiero información del viaje {viaje} ({fecha}) 🙌', { viaje: v.viaje, fecha: fechaBonita(v.fecha) })));
     var foto = el('img', { clase: 'viaje-foto' + (v.foto ? '' : ' sello'), attrs: { src: v.foto || v.sello, alt: v.viaje, loading: 'lazy' } });
     foto.addEventListener('error', function () { if (foto.src !== v.sello && v.sello) { foto.src = v.sello; foto.classList.add('sello'); } });
     var chips = el('div', { clase: 'viaje-chips' }, [
-      v.reservado ? el('span', { clase: 'chip lleno', texto: 'Reservado' }) : el('span', { clase: 'chip', texto: v.internacional ? 'Internacional' : 'Ecuador' }),
-      v.masFechas ? el('span', { clase: 'chip', texto: '+' + v.masFechas + (v.masFechas === 1 ? ' fecha' : ' fechas') }) : null,
-      v.sello ? el('img', { clase: 'viaje-sello', attrs: { src: v.sello, alt: 'Sello que ganas', loading: 'lazy' } }) : null
+      v.reservado ? el('span', { clase: 'chip lleno', texto: t('Reservado') }) : el('span', { clase: 'chip', texto: t(v.internacional ? 'Internacional' : 'Ecuador') }),
+      v.masFechas ? el('span', { clase: 'chip', texto: tn(v.masFechas, '+{n} fecha', '+{n} fechas') }) : null,
+      v.sello ? el('img', { clase: 'viaje-sello', attrs: { src: v.sello, alt: t('Sello que ganas'), loading: 'lazy' } }) : null
     ]);
     return el('a', { clase: 'tarjeta viaje' + (v.reservado ? ' reservado' : ''), attrs: { href: link, target: '_blank', rel: 'noopener' } }, [
       foto,
@@ -208,23 +475,23 @@
     var reservadas = datos.proximas.filter(function (v) { return v.reservado; });
     var otras = datos.proximas.filter(function (v) { return !v.reservado; });
     if (reservadas.length) {
-      res.appendChild(el('h2', { clase: 'titulo-seccion', texto: reservadas.length === 1 ? 'Tu próxima salida' : 'Tus próximas salidas' }));
+      res.appendChild(el('h2', { clase: 'titulo-seccion', texto: t(reservadas.length === 1 ? 'Tu próxima salida' : 'Tus próximas salidas') }));
       reservadas.forEach(function (v) { res.appendChild(el('div', { estilo: { 'margin-top': '10px' } }, [tarjetaViaje(v)])); });
     }
-    prox.appendChild(el('h2', { clase: 'titulo-seccion', texto: 'Próximas salidas', estilo: { 'margin-top': reservadas.length ? '14px' : '6px' } }));
-    if (!otras.length) prox.appendChild(el('p', { clase: 'vacio', texto: 'Pronto anunciamos nuevas salidas.' }));
+    prox.appendChild(el('h2', { clase: 'titulo-seccion', texto: t('Próximas salidas'), estilo: { 'margin-top': reservadas.length ? '14px' : '6px' } }));
+    if (!otras.length) prox.appendChild(el('p', { clase: 'vacio', texto: t('Pronto anunciamos nuevas salidas.') }));
     otras.forEach(function (v) { prox.appendChild(el('div', { estilo: { 'margin-top': '10px' } }, [tarjetaViaje(v)])); });
   }
 
   function pintarPremios() {
     var d = datos;
-    $('rTitulo').textContent = d.nivel.num ? 'Eres ' + d.nivel.nombre : '¡Bienvenido a tu pasaporte!';
-    var actual = d.nivel.beneficio ? 'Tu beneficio: ' + d.nivel.beneficio + '. ' : '';
+    $('rTitulo').textContent = d.nivel.num ? t('Eres {nombre}', { nombre: t(d.nivel.nombre) }) : t('¡Bienvenido a tu pasaporte!');
+    var actual = d.nivel.beneficio ? t('Tu beneficio: {b}. ', { b: t(d.nivel.beneficio) }) : '';
     var sig = d.siguienteNivel
-      ? 'Te ' + (d.siguienteNivel.faltan === 1 ? 'falta 1 sello' : 'faltan ' + d.siguienteNivel.faltan + ' sellos') + ' para llegar a ' + d.siguienteNivel.nombre +
-        (d.siguienteNivel.beneficio ? ' (' + d.siguienteNivel.beneficio + ')' : '') + '.'
-      : 'Llegaste al nivel más alto. ¡Eres leyenda!';
-    $('rFalta').textContent = d.premiosAplican === false ? 'Socio Infinity: tus viajes nacionales son ilimitados.' : actual + sig;
+      ? tn(d.siguienteNivel.faltan, 'Te falta 1 sello para llegar a {nombre}', 'Te faltan {n} sellos para llegar a {nombre}', { nombre: t(d.siguienteNivel.nombre) }) +
+        (d.siguienteNivel.beneficio ? ' (' + t(d.siguienteNivel.beneficio) + ')' : '') + '.'
+      : t('Llegaste al nivel más alto. ¡Eres leyenda!');
+    $('rFalta').textContent = d.premiosAplican === false ? t('Socio Infinity: tus viajes nacionales son ilimitados.') : actual + sig;
     var aplica = d.premiosAplican !== false;
     mostrar('rPremiosTitulo', aplica); mostrar('rPremios', aplica); mostrar('rInfinity', !aplica);
     var ruta = $('rRuta'); vaciar(ruta);
@@ -232,24 +499,24 @@
       var clase = n.num < d.nivel.num ? ' paso' : (n.num === d.nivel.num ? ' actual' : '');
       var punto = el('div', { clase: 'ruta-punto', texto: n.num < d.nivel.num ? '' : String(n.num) });
       if (n.num < d.nivel.num) punto.appendChild(svg('M5 12.5l4.5 4.5L19 7.5', '#5018D8', 14));
-      ruta.appendChild(el('div', { clase: 'ruta-paso' + clase }, [punto, el('b', { texto: n.nombre }), el('small', { texto: n.rango }),
-        n.beneficio ? el('small', { clase: 'ruta-beneficio', texto: n.beneficio + ' siempre' }) : null]));
+      ruta.appendChild(el('div', { clase: 'ruta-paso' + clase }, [punto, el('b', { texto: t(n.nombre) }), el('small', { texto: tRango(n.rango) }),
+        n.beneficio ? el('small', { clase: 'ruta-beneficio', texto: t('{b} siempre', { b: porcentaje(n.beneficio) }) }) : null]));
     });
     var amigos = d.amigos || 0;
     $('rAmigos').textContent = amigos;
-    $('rAmigosTitulo').textContent = amigos === 1 ? 'Explorador que trajiste' : 'Exploradores que trajiste';
+    $('rAmigosTitulo').textContent = t(amigos === 1 ? 'Explorador que trajiste' : 'Exploradores que trajiste');
     var cr = d.referidos && d.referidos.credito;
     $('rAmigosTexto').textContent = cr
-      ? (cr.disponible ? 'Tienes $' + cr.disponible + ' de crédito. Ganas $' + cr.porReferido + ' por cada explorador que traigas.'
-                       : 'Ganas $' + cr.porReferido + ' de crédito por cada explorador que traigas. Toca para ver cómo.')
-      : (amigos ? '¡Gracias por compartir Explore It! Toca para ver tus referidos.' : 'Invita a tus amigos a viajar. Toca para ver cómo.');
+      ? (cr.disponible ? t('Tienes ${d} de crédito. Ganas ${p} por cada explorador que traigas.', { d: cr.disponible, p: cr.porReferido })
+                       : t('Ganas ${p} de crédito por cada explorador que traigas. Toca para ver cómo.', { p: cr.porReferido }))
+      : t(amigos ? '¡Gracias por compartir Explore It! Toca para ver tus referidos.' : 'Invita a tus amigos a viajar. Toca para ver cómo.');
     var lista = $('rPremios'); vaciar(lista);
     d.premios.forEach(function (p) {
       var faltan = p.sellos - (d.viajesPremios != null ? d.viajesPremios : d.viajes);
       var punto = el('div', { clase: 'premio-punto' }, [p.listo ? svg('M5 12.5l4.5 4.5L19 7.5', '#FFFFFF', 15) : svg('M7 11V8a5 5 0 0 1 10 0v3|M5 11h14v10H5z', '#9C8F75', 14)]);
       lista.appendChild(el('div', { clase: 'premio' + (p.listo ? ' listo' : '') }, [punto, el('div', { clase: 'premio-textos' }, [
-        el('small', { texto: p.sellos + (p.sellos === 1 ? ' SELLO' : ' SELLOS') }), el('b', { texto: p.premio }),
-        el('span', { texto: p.listo ? 'Desbloqueado' : 'Te ' + (faltan === 1 ? 'falta 1 sello' : 'faltan ' + faltan + ' sellos') })
+        el('small', { texto: tn(p.sellos, '{n} SELLO', '{n} SELLOS') }), el('b', { texto: t(p.premio) }),
+        el('span', { texto: p.listo ? t('Desbloqueado') : tn(faltan, 'Te falta 1 sello', 'Te faltan {n} sellos') })
       ])]));
     });
   }
@@ -258,33 +525,33 @@
   function abrirReferidos() {
     var d = datos, r = d.referidos || { total: d.amigos || 0, viajes: [], beneficios: [] };
     $('refTotal').textContent = r.total;
-    $('refTitulo').textContent = r.total === 1 ? 'explorador que trajiste' : 'exploradores que trajiste';
+    $('refTitulo').textContent = t(r.total === 1 ? 'explorador que trajiste' : 'exploradores que trajiste');
     $('refCodigo').textContent = d.id;
     var nombre = String(d.nombre || '').split(/\s+/)[0] || '';
-    var texto = '¡Vente a viajar conmigo con Explore It! Escríbeles al WhatsApp +593 96 080 0480 y diles que vas de parte de ' +
-      nombre + ' (código ' + d.id + '). https://wa.me/593960800480';
+    var texto = t('¡Vente a viajar conmigo con Explore It! Escríbeles al WhatsApp +593 96 080 0480 y diles que vas de parte de {nombre} (código {id}). https://wa.me/593960800480',
+      { nombre: nombre, id: d.id });
     $('refInvitar').href = 'https://wa.me/?text=' + encodeURIComponent(texto);
     var lista = $('refBeneficios'); vaciar(lista);
     (r.beneficios || []).forEach(function (b) {
       var faltan = b.exploradores - r.total;
       var punto = el('div', { clase: 'premio-punto' }, [b.listo ? svg('M5 12.5l4.5 4.5L19 7.5', '#FFFFFF', 15) : svg('M7 11V8a5 5 0 0 1 10 0v3|M5 11h14v10H5z', '#9C8F75', 14)]);
       lista.appendChild(el('div', { clase: 'premio' + (b.listo ? ' listo' : '') }, [punto, el('div', { clase: 'premio-textos' }, [
-        el('small', { texto: b.exploradores + (b.exploradores === 1 ? ' EXPLORADOR' : ' EXPLORADORES') }), el('b', { texto: b.beneficio }),
-        el('span', { texto: b.listo ? 'Desbloqueado' : 'Te ' + (faltan === 1 ? 'falta 1 explorador' : 'faltan ' + faltan + ' exploradores') })
+        el('small', { texto: tn(b.exploradores, '{n} EXPLORADOR', '{n} EXPLORADORES') }), el('b', { texto: t(b.beneficio) }),
+        el('span', { texto: b.listo ? t('Desbloqueado') : tn(faltan, 'Te falta 1 explorador', 'Te faltan {n} exploradores') })
       ])]));
     });
     var cr = r.credito;
     if (cr) {
       $('refCreditoMonto').textContent = '$' + cr.disponible;
-      $('refCreditoTexto').textContent = 'Ganas $' + cr.porReferido + ' por cada explorador que traigas' +
-        (cr.usado ? ' (ya usaste $' + cr.usado + ' de $' + cr.ganado + ').' : '. Se descuenta de tu próxima reserva.');
+      $('refCreditoTexto').textContent = t('Ganas ${p} por cada explorador que traigas', { p: cr.porReferido }) +
+        (cr.usado ? t(' (ya usaste ${u} de ${g}).', { u: cr.usado, g: cr.ganado }) : t('. Se descuenta de tu próxima reserva.'));
     }
     mostrar('refCredito', !!cr);
     mostrar('refBeneficios', !!(r.beneficios || []).length);
     mostrar('refPronto', !cr && !(r.beneficios || []).length && !d.infinity);
     mostrar('refInfinity', !!d.infinity);
     var viajes = $('refViajes'); vaciar(viajes);
-    if (!(r.viajes || []).length) viajes.appendChild(el('p', { clase: 'regla', texto: 'Todavía no hay viajes con exploradores. ¡El primero puede ser el próximo!' }));
+    if (!(r.viajes || []).length) viajes.appendChild(el('p', { clase: 'regla', texto: t('Todavía no hay viajes con exploradores. ¡El primero puede ser el próximo!') }));
     (r.viajes || []).forEach(function (v) {
       viajes.appendChild(el('div', { clase: 'ref-viaje' }, [
         el('span', { clase: 'ref-viaje-textos' }, [el('b', { texto: v.viaje }), el('span', { texto: fechaBonita(v.fecha) })]),
@@ -315,7 +582,7 @@
     return new Promise(function (ok, mal) {
       var url = URL.createObjectURL(archivo), im = new Image();
       im.onload = function () { im.__url = url; ok(im); };
-      im.onerror = function () { URL.revokeObjectURL(url); mal(nuevoError('No pude abrir esa foto. Prueba con otra.')); };
+      im.onerror = function () { URL.revokeObjectURL(url); mal(nuevoError(t('No pude abrir esa foto. Prueba con otra.'))); };
       im.src = url;
     });
   }
@@ -357,7 +624,7 @@
     return new Promise(function (ok, mal) {
       var fr = new FileReader();
       fr.onload = function () { var s = String(fr.result); ok(s.slice(s.indexOf(',') + 1)); };
-      fr.onerror = function () { mal(nuevoError('No pude leer el archivo.')); };
+      fr.onerror = function () { mal(nuevoError(t('No pude leer el archivo.'))); };
       fr.readAsDataURL(blob);
     });
   }
@@ -370,7 +637,7 @@
         .then(function (r) {
           pos = fin; progreso(pos / total);
           if (r.listo) return r.item;
-          if (pos >= total) throw nuevoError('La subida no terminó. Intenta otra vez.');
+          if (pos >= total) throw nuevoError(t('La subida no terminó. Intenta otra vez.'));
           return paso();
         });
     }
@@ -422,7 +689,7 @@
   $('archivoPerfil').addEventListener('change', function () {
     var f = this.files && this.files[0]; this.value = '';
     if (!f) return;
-    if (!/^image\//.test(f.type)) { aviso('Elige una foto.'); return; }
+    if (!/^image\//.test(f.type)) { aviso(t('Elige una foto.')); return; }
     cargarImagen(f).then(function (im) {
       soltarImagen(rec0.img);
       rec0.img = im; rec0.zoom = 1; rec0.x = 0; rec0.y = 0; $('zoom').value = 1;
@@ -444,18 +711,18 @@
   $('fotoOtra').addEventListener('click', function () { $('archivoPerfil').click(); });
   $('hojaFoto').addEventListener('click', function (e) { if (e.target === $('hojaFoto') && !$('fotoUsar').disabled) cerrarRecorte(); });
   $('fotoUsar').addEventListener('click', function () {
-    var b = $('fotoUsar'); b.disabled = true; b.textContent = 'Subiendo…'; mostrar('fotoError', false);
+    var b = $('fotoUsar'); b.disabled = true; b.textContent = t('Subiendo…'); mostrar('fotoError', false);
     $('recorte').toBlob(function (blob) {
-      if (!blob) { b.disabled = false; b.textContent = 'Usar esta foto'; return; }
-      subirArchivo(blob, 'perfil', '', 'perfil.jpg', function (p) { b.textContent = 'Subiendo… ' + Math.round(p * 100) + ' %'; })
+      if (!blob) { b.disabled = false; b.textContent = t('Usar esta foto'); return; }
+      subirArchivo(blob, 'perfil', '', 'perfil.jpg', function (p) { b.textContent = t('Subiendo… {p} %', { p: Math.round(p * 100) }); })
         .then(function (r) {
           datos.foto = r.foto;
           if (fotoLocal) URL.revokeObjectURL(fotoLocal);
           fotoLocal = URL.createObjectURL(blob);
-          pintarAvatar(); cerrarRecorte(); aviso('¡Listo! Ya tienes foto en tu pasaporte.');
+          pintarAvatar(); cerrarRecorte(); aviso(t('¡Listo! Ya tienes foto en tu pasaporte.'));
         })
-        .catch(function (e) { $('fotoError').textContent = e.message || 'No se pudo subir. Intenta otra vez.'; mostrar('fotoError', true); })
-        .finally(function () { b.disabled = false; b.textContent = 'Usar esta foto'; });
+        .catch(function (e) { $('fotoError').textContent = e.message || t('No se pudo subir. Intenta otra vez.'); mostrar('fotoError', true); })
+        .finally(function () { b.disabled = false; b.textContent = t('Usar esta foto'); });
     }, 'image/jpeg', 0.88);
   });
 
@@ -465,13 +732,12 @@
   var cola = [];             // archivos subiendo (siguen aunque se cierre la hoja)
   var subiendo = false;
   var peli = { reloj: null, i: 0 };
-  var MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
   function abrirRecuerdo(s) {
     rec = { sello: s, datos: memoria[s.clave] || null, tab: 'album' };
-    var img = $('recSello'); img.src = s.img; img.alt = 'Sello ' + s.nombre; img.style.transform = 'rotate(' + giro(s.clave) + 'deg)';
-    $('recN').textContent = 'SELLO'; $('recNombre').textContent = s.nombre; $('recFecha').textContent = s.fisico ? 'Del pasaporte físico' : fechaBonita(s.fecha);
-    $('recCargando').textContent = 'Abriendo tus recuerdos…';
+    var img = $('recSello'); img.src = s.img; img.alt = t('Sello {nombre}', { nombre: s.nombre }); img.style.transform = 'rotate(' + giro(s.clave) + 'deg)';
+    $('recN').textContent = t('SELLO'); $('recNombre').textContent = s.nombre; $('recFecha').textContent = s.fisico ? t('Del pasaporte físico') : fechaBonita(s.fecha);
+    $('recCargando').textContent = t('Abriendo tus recuerdos…');
     mostrar('hojaRecuerdo', true); document.body.classList.add('quieto');
     $('hojaRecuerdo').querySelector('.rec-contenido').scrollTop = 0;
     if (rec.datos) { rec.tab = rec.datos.album.length ? 'album' : 'mias'; pintarRecuerdo(); }
@@ -560,19 +826,19 @@
   function pintarRecuerdo() {
     var r = rec.datos;
     mostrar('recCargando', false);
-    $('recN').textContent = r.n ? 'SELLO N.º ' + r.n : 'SELLO';
+    $('recN').textContent = r.n ? t('SELLO N.º {n}', { n: r.n }) : t('SELLO');
     var ultima = r.visitas[r.visitas.length - 1] || {};
-    $('recFecha').textContent = (r.visitas.length ? fechaBonita(ultima.fecha) : 'Del pasaporte físico') + (ultima.guia ? ' · Guía: ' + ultima.guia : '') +
-      (r.visitas.length > 1 ? ' · ' + r.visitas.length + ' visitas' : '');
-    $('recTabAlbum').textContent = 'Del viaje · ' + r.album.length;
-    $('recTabMias').textContent = 'Mías · ' + r.mias.length;
+    $('recFecha').textContent = (r.visitas.length ? fechaBonita(ultima.fecha) : t('Del pasaporte físico')) + (ultima.guia ? t(' · Guía: {g}', { g: ultima.guia }) : '') +
+      (r.visitas.length > 1 ? t(' · {n} visitas', { n: r.visitas.length }) : '');
+    $('recTabAlbum').textContent = t('Del viaje · {n}', { n: r.album.length });
+    $('recTabMias').textContent = t('Mías · {n}', { n: r.mias.length });
     $('recTabAlbum').classList.toggle('activo', rec.tab === 'album');
     $('recTabMias').classList.toggle('activo', rec.tab === 'mias');
     pintarPelicula(); pintarGrid();
   }
 
   function mosaico(item, lista, i, esMia) {
-    var b = el('button', { clase: 'mosaico', attrs: { type: 'button', 'aria-label': item.tipo === 'video' ? 'Ver video' : 'Ver foto' } });
+    var b = el('button', { clase: 'mosaico', attrs: { type: 'button', 'aria-label': t(item.tipo === 'video' ? 'Ver video' : 'Ver foto') } });
     var src = item.local || (item.tipo === 'video' ? urlImagen(item.id, 360) : urlImagen(item.id, 360));
     if (src) {
       var img = el('img', { attrs: { src: src, alt: '', loading: 'lazy' } });
@@ -601,12 +867,12 @@
     var capa = b.querySelector('.capa'); vaciar(capa);
     if (u.estado === 'error') {
       capa.className = 'capa error';
-      capa.appendChild(el('span', { texto: 'No se subió' }));
-      capa.appendChild(el('small', { texto: (u.error || '') + ' Toca para reintentar.' }));
+      capa.appendChild(el('span', { texto: t('No se subió') }));
+      capa.appendChild(el('small', { texto: (u.error || '') + t(' Toca para reintentar.') }));
       return;
     }
     capa.className = 'capa';
-    capa.appendChild(el('span', { texto: u.estado === 'espera' ? 'En cola' : (u.estado === 'preparando' ? 'Preparando…' : Math.round(u.avance * 100) + ' %') }));
+    capa.appendChild(el('span', { texto: u.estado === 'espera' ? t('En cola') : (u.estado === 'preparando' ? t('Preparando…') : Math.round(u.avance * 100) + (LANG === 'en' ? '%' : ' %')) }));
     var barra = el('div', { clase: 'barra-avance' }, [el('i', { estilo: { width: Math.round(u.avance * 100) + '%' } })]);
     capa.appendChild(barra);
   }
@@ -617,12 +883,12 @@
     nota.className = 'rec-nota';
     if (rec.tab === 'album') {
       r.album.forEach(function (it, i) { grid.appendChild(mosaico(it, r.album, i, false)); });
-      nota.textContent = r.album.length
+      nota.textContent = t(r.album.length
         ? 'Fotos y videos del equipo de Explore It, solo para los viajeros de esta salida.'
-        : 'Cuando Explore It suba las fotos y videos de esta salida, van a aparecer aquí.';
+        : 'Cuando Explore It suba las fotos y videos de esta salida, van a aparecer aquí.');
       return;
     }
-    var subir = el('button', { clase: 'subir', attrs: { type: 'button' } }, [svg('M12 5v14|M5 12h14', '#5018D8', 22), el('span', { texto: 'Subir' })]);
+    var subir = el('button', { clase: 'subir', attrs: { type: 'button' } }, [svg('M12 5v14|M5 12h14', '#5018D8', 22), el('span', { texto: t('Subir') })]);
     subir.addEventListener('click', function () { $('archivoRecuerdos').click(); });
     grid.appendChild(subir);
     pendientesDe(rec.sello.clave).forEach(function (u) { grid.appendChild(mosaicoSubiendo(u)); });
@@ -630,9 +896,9 @@
     mias.forEach(function (it, i) { grid.appendChild(mosaico(it, mias, i, true)); });
     if (pendientesDe(rec.sello.clave).some(function (u) { return u.estado !== 'error'; })) {
       nota.className = 'rec-nota importante';
-      nota.textContent = 'Subiendo… no cierres esta página hasta que termine.';
+      nota.textContent = t('Subiendo… no cierres esta página hasta que termine.');
     } else {
-      nota.textContent = 'Sube tus fotos y videos de este viaje. Se guardan en Explore It y solo se ven desde tu pasaporte.';
+      nota.textContent = t('Sube tus fotos y videos de este viaje. Se guardan en Explore It y solo se ven desde tu pasaporte.');
     }
   }
 
@@ -647,7 +913,7 @@
       cola.push({ uid: 'u' + Date.now() + '-' + Math.random().toString(36).slice(2), archivo: f, tipo: esVideo ? 'video' : 'foto',
                   clave: clave, avance: 0, estado: 'espera', local: esVideo ? '' : URL.createObjectURL(f) });
     });
-    if (grandes) aviso(grandes === 1 ? 'Un video pesa más de 1 GB: recórtalo y vuelve a subirlo.' : grandes + ' videos pesan más de 1 GB: recórtalos y vuelve a subirlos.', 5000);
+    if (grandes) aviso(tn(grandes, 'Un video pesa más de 1 GB: recórtalo y vuelve a subirlo.', '{n} videos pesan más de 1 GB: recórtalos y vuelve a subirlos.'), 5000);
     rec.tab = 'mias'; pintarRecuerdo(); procesarCola();
   });
 
@@ -674,12 +940,12 @@
       if (m && !m.mias.some(function (x) { return x.id === item.id; })) m.mias.push(item);
       if (rec && rec.sello.clave === u.clave && rec.datos && rec.datos !== m && !rec.datos.mias.some(function (x) { return x.id === item.id; })) rec.datos.mias.push(item);
     }).catch(function (e) {
-      u.estado = 'error'; u.error = (e && e.message) || 'Se cortó la subida.';
+      u.estado = 'error'; u.error = (e && e.message) || t('Se cortó la subida.');
     }).finally(function () {
       subiendo = false;
       if (rec && rec.sello.clave === u.clave && rec.datos) pintarRecuerdo();
       var quedan = cola.filter(function (x) { return x.estado === 'espera'; }).length;
-      if (!quedan && !cola.some(function (x) { return x.estado === 'error'; }) && cola.length) aviso('¡Listo! Tus recuerdos ya están en tu pasaporte.');
+      if (!quedan && !cola.some(function (x) { return x.estado === 'error'; }) && cola.length) aviso(t('¡Listo! Tus recuerdos ya están en tu pasaporte.'));
       if (!quedan) cola = cola.filter(function (x) { return x.estado !== 'listo'; });
       procesarCola();
     });
@@ -705,7 +971,7 @@
     cont.appendChild(portada);
     var ultima = rec.datos.visitas[rec.datos.visitas.length - 1] || {}, p = partes(String(ultima.fecha || '').split(' al ')[0]);
     $('recPelTitulo').textContent = rec.datos.nombre;
-    $('recPelMes').textContent = p ? MESES_LARGOS[p.m - 1] + ' ' + p.a : '';
+    $('recPelMes').textContent = p ? (LANG === 'en' ? MESES_EN : MESES_ES_LARGOS)[p.m - 1] + ' ' + p.a : '';
     mostrar('recPlay', true); mostrar('recPausa', false);
   }
   function pararPelicula() {
@@ -739,13 +1005,13 @@
     vaciar(medio);
     if (!it) { cerrarVisor(); return; }
     if (it.tipo === 'video') {
-      medio.appendChild(el('iframe', { attrs: { src: urlVideo(it.id), title: 'Video', allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: '', referrerpolicy: 'no-referrer' } }));
+      medio.appendChild(el('iframe', { attrs: { src: urlVideo(it.id), title: t('Video'), allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: '', referrerpolicy: 'no-referrer' } }));
     } else {
-      var img = el('img', { attrs: { src: it.local || urlImagen(it.id, 2048), alt: 'Foto' } });
+      var img = el('img', { attrs: { src: it.local || urlImagen(it.id, 2048), alt: t('Foto') } });
       img.addEventListener('error', function () { if (it.local && img.src !== urlImagen(it.id, 2048)) img.src = urlImagen(it.id, 2048); });
       medio.appendChild(img);
     }
-    $('visorCuenta').textContent = (visor.i + 1) + ' de ' + visor.lista.length;
+    $('visorCuenta').textContent = t('{i} de {n}', { i: visor.i + 1, n: visor.lista.length });
     $('visorBorrar').classList.toggle('oculto-suave', !visor.mias);
     mostrar('visorAnt', visor.i > 0); mostrar('visorSig', visor.i < visor.lista.length - 1);
   }
@@ -768,7 +1034,7 @@
   $('visorBorrar').addEventListener('click', function () {
     var it = visor.lista[visor.i];
     if (!visor.mias || !it || !rec) return;
-    if (!window.confirm(it.tipo === 'video' ? '¿Eliminar este video de tu pasaporte?' : '¿Eliminar esta foto de tu pasaporte?')) return;
+    if (!window.confirm(t(it.tipo === 'video' ? '¿Eliminar este video de tu pasaporte?' : '¿Eliminar esta foto de tu pasaporte?'))) return;
     var b = $('visorBorrar'); b.disabled = true;
     llamar('borrarRecuerdo', token, it.id).then(function () {
       var quitar = function (l) { return l.filter(function (x) { return x.id !== it.id; }); };
@@ -778,7 +1044,7 @@
       if (visor.i >= visor.lista.length) visor.i = visor.lista.length - 1;
       pintarRecuerdo();
       if (visor.lista.length) pintarVisor(); else cerrarVisor();
-      aviso('Eliminado.');
+      aviso(t('Eliminado.'));
     }).catch(function (e) { aviso(e.message); })
       .finally(function () { b.disabled = false; });
   });
@@ -829,7 +1095,7 @@
   function pintarTarjetaQR() {
     var v = misViajes()[0];
     mostrar('qrMini', !!v); mostrar('qrSinViaje', !v);
-    $('qrSub').textContent = v ? v.viaje + ' · ' + fechaBonita(v.fecha) : 'Aún no tienes viajes reservados';
+    $('qrSub').textContent = v ? v.viaje + ' · ' + fechaBonita(v.fecha) : t('Aún no tienes viajes reservados');
   }
   function pintarBoleto() {
     var l = misViajes(), v = l[boleto.i] || null;
@@ -843,7 +1109,7 @@
     var s = $('bolSello');
     if (v.sello) { s.src = v.sello; s.style.transform = 'rotate(' + giro(claveDe(v) || 'x') + 'deg)'; mostrar('bolSello', true); } else mostrar('bolSello', false);
     mostrar('bolOtro', l.length > 1);
-    $('bolOtro').textContent = 'Viaje ' + (boleto.i + 1) + ' de ' + l.length + '  ›';
+    $('bolOtro').textContent = t('Viaje {i} de {n}  ›', { i: boleto.i + 1, n: l.length });
     dibujarQR($('qrGrande'), datos.id);
   }
   function abrirBoleto() { boleto.i = 0; pintarBoleto(); mostrar('hojaQR', true); document.body.classList.add('quieto'); }
@@ -863,12 +1129,20 @@
   // Primera vez: si el servidor manda lo que ya tenemos (confirmar), se muestra todo escrito para revisarlo o corregirlo;
   // la cédula va tapada y no se cambia desde aquí. Con un servidor viejo (sin confirmar) se piden solo los datos que faltan.
   var formulario = { todo: false, cedulaYa: '' };
+  /** Saludo y explicación de arriba del formulario (se vuelven a poner si cambia el idioma). */
+  function textosFormulario() {
+    var palabras = String(datos.nombre || '').trim().split(/\s+/).filter(Boolean), c = datos.confirmar;
+    $('bHola').textContent = t('¡Hola, {nombre}!', { nombre: palabras[0] || t('viajero') });
+    var tenemos = !!(c && (c.correo || c.nacimiento || c.telefono || c.cedula));
+    $('bTexto').textContent = t(tenemos ? 'Revisa que tus datos estén bien y corrige lo que haga falta. Solo te lo pedimos esta vez.'
+                                        : 'Antes de abrir tu pasaporte, completa tus datos. Solo te lo pedimos esta vez.');
+  }
   function mostrarFormulario() {
     var palabras = String(datos.nombre || '').trim().split(/\s+/).filter(Boolean);
     var corte = palabras.length >= 4 ? 2 : 1;
     $('fNombres').value = palabras.slice(0, corte).join(' ');
     $('fApellidos').value = palabras.slice(corte).join(' ');
-    $('bHola').textContent = '¡Hola, ' + (palabras[0] || 'viajero') + '!';
+    textosFormulario();
     var c = datos.confirmar;
     formulario.todo = !!c;
     formulario.cedulaYa = c ? (c.cedula || '') : '';
@@ -877,9 +1151,6 @@
       $('fTelefono').value = c.telefono || '';
       $('fCorreo').value = c.correo || '';
       $('cedulaYaTexto').textContent = formulario.cedulaYa;
-      var tenemos = !!(c.correo || c.nacimiento || c.telefono || c.cedula);
-      $('bTexto').textContent = tenemos ? 'Revisa que tus datos estén bien y corrige lo que haga falta. Solo te lo pedimos esta vez.'
-                                        : 'Antes de abrir tu pasaporte, completa tus datos. Solo te lo pedimos esta vez.';
     }
     mostrar('campoNacimiento', formulario.todo || datos.faltan.nacimiento);
     mostrar('campoTelefono', formulario.todo || datos.faltan.telefono);
@@ -908,12 +1179,15 @@
     else if (pide.telefono && f.telefono.replace(/\D/g, '').length < 9) problema = 'Falta tu número de WhatsApp.';
     else if (pide.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo)) problema = 'Revisa tu correo electrónico.';
     else if (!$('fAcepta').checked) problema = 'Acepta el uso de tus datos para continuar.';
-    if (problema) { err.textContent = problema; err.classList.remove('oculto'); return; }
-    var b = $('fGuardar'); b.disabled = true; b.textContent = 'Guardando…';
-    llamar('completarPerfil', token, f.nombres, f.apellidos, f.nacimiento, f.telefono, f.correo, true, $('fNovedades').checked, f.cedula)
-      .then(function () { return cargar(true); })
+    if (problema) { err.textContent = t(problema); err.classList.remove('oculto'); return; }
+    var b = $('fGuardar'); b.disabled = true; b.textContent = t('Guardando…');
+    // Junto con sus datos se guarda el idioma que ve en pantalla (aunque no haya tocado «Español | English»)
+    Promise.all([
+      llamar('idioma', token, LANG).catch(function () {}),
+      llamar('completarPerfil', token, f.nombres, f.apellidos, f.nacimiento, f.telefono, f.correo, true, $('fNovedades').checked, f.cedula)
+    ]).then(function () { return cargar(true); })
       .catch(function (e) { err.textContent = e.message; err.classList.remove('oculto'); })
-      .finally(function () { b.disabled = false; b.textContent = 'Guardar y abrir mi pasaporte'; });
+      .finally(function () { b.disabled = false; b.textContent = t('Guardar y abrir mi pasaporte'); });
   });
 
   /* ---------- inicio ---------- */
@@ -944,12 +1218,14 @@
   function cargar(directo) {
     return llamar('pasaporte', token).then(function (d) {
       datos = d; estado('');
+      if (d.idioma === 'es' || d.idioma === 'en') { LANG = d.idioma; guardar('idioma', LANG); }
+      aplicarIdioma();
       pintar();
       var yaAbierto = false;
       try { yaAbierto = sessionStorage.getItem('pasaporteAbierto') === '1'; } catch (e) {}
       if (directo || yaAbierto) abrir(); else mostrarPortada();
     }).catch(function (e) {
-      estado(e.codigo === 'PASAPORTE' ? e.message : (e.message || 'No pudimos abrir tu pasaporte.'));
+      estado(e.codigo === 'PASAPORTE' ? e.message : (e.message || t('No pudimos abrir tu pasaporte.')));
     });
   }
 
@@ -957,7 +1233,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 20;
+  var VERSION = 21;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
@@ -974,6 +1250,21 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') revisarVersion(); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) revisarVersion(); });
 
-  if (!token) estado('Abre tu pasaporte con el link que te mandó Explore It por WhatsApp.');
+  /* Cambiar de idioma: se ve al instante y se guarda en su pasaporte (para su pase de Wallet y sus avisos). */
+  function cambiarIdioma(l) {
+    if ((l !== 'es' && l !== 'en') || l === LANG) return;
+    LANG = l; guardar('idioma', l);
+    aplicarIdioma();
+    if (!datos) return;
+    pintar();
+    if (!$('bienvenida').classList.contains('oculto')) textosFormulario();
+    if (token) llamar('idioma', token, l).then(function () { datos.idioma = l; }, function () {});
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-idioma]'), function (b) {
+    b.addEventListener('click', function () { cambiarIdioma(b.getAttribute('data-idioma')); });
+  });
+
+  aplicarIdioma();
+  if (!token) estado(t('Abre tu pasaporte con el link que te mandó Explore It por WhatsApp.'));
   else { cargar(false); revisarVersion(); }
 })();

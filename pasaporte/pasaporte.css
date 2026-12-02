@@ -360,3 +360,11 @@ body.infinity .barra button.activo { color: #7A1BD2; }
 .ref-credito span { font-size: 12px; font-weight: 600; color: var(--gris); }
 .ref-credito b { font-family: 'Barlow Condensed', sans-serif; font-size: 40px; line-height: 1.05; color: var(--verde); }
 .ref-credito small { font-size: 12px; color: var(--gris-2); }
+
+/* Idioma: español o inglés (turistas extranjeros; pedido de Jordan, 2 dic 2026) */
+.idiomas { align-self: flex-start; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .14); }
+.idiomas button { border: 0; background: transparent; color: var(--lila-2); font: 600 12px 'Poppins', system-ui, sans-serif; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.idiomas button.activo { background: #fff; color: var(--morado); }
+.idiomas.claro { align-self: center; margin-top: 8px; background: var(--crema-2); }
+.idiomas.claro button { color: var(--morado-osc); }
+.idiomas.claro button.activo { background: var(--morado-osc); color: #fff; }

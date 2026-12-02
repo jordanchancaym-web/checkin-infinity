@@ -174,6 +174,7 @@
         el('span', { clase: 'inicial', texto: ini }),
         el('span', { clase: 'pasajero-datos' }, [el('b', { texto: p.nombre }), el('span', { clase: 'etiquetas' }, [
           p.cumple ? el('span', { clase: 'cumple', texto: 'Cumple años en este viaje' }) : null,
+          p.ingles ? el('span', { clase: 'ingles', texto: 'EN · Habla inglés' }) : null,
           el('span', { clase: clase, texto: etiqueta })])]),
         el('span', { clase: 'estado ' + est[0], texto: est[1] })
       ]);
@@ -192,6 +193,7 @@
       (p.pasaporteAbierto ? 'Ya tiene su pasaporte abierto.' : 'Todavía no abre su pasaporte: muéstrale el QR.'));
     if (p.estado !== 'Asistió') $('accDetalle').textContent += ' Después de marcarlo puedes anotar los exploradores que trajo.';
     if (p.cumple) $('accDetalle').textContent += ' ¡Cumple años en este viaje!';
+    if (p.ingles) $('accDetalle').textContent += ' Habla inglés: su pasaporte está en inglés.';
     acomp.n = 1; $('acompN').textContent = '1';
     $('acompYa').textContent = p.acompanantes ? 'Ya anotaste ' + p.acompanantes + ' en este viaje.' : '';
     $('acompNota').textContent = p.infinity ? 'Quedan en su pasaporte y suman a «Amigos que viajaron contigo» en su Infinity (ellos tienen 10 % en tours nacionales).'

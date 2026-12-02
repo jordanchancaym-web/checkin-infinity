@@ -17,13 +17,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="pasaporte.css?v=20">
+<link rel="stylesheet" href="pasaporte.css?v=21">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="pasaporte.js?v=20" defer></script>
+<script src="pasaporte.js?v=21" defer></script>
 </head>
 <body>
 <!-- Cargando / error -->
-<div id="estado" class="estado"><div class="estado-caja" id="estadoTexto">Abriendo tu pasaporte…</div></div>
+<div id="estado" class="estado"><div class="estado-caja" id="estadoTexto" data-t>Abriendo tu pasaporte…</div></div>
 
 <!-- Portada -->
 <button id="portada" class="portada oculto" type="button" aria-label="Abrir mi pasaporte">
@@ -35,26 +35,28 @@
 <!-- Primera vez: completar datos -->
 <section id="bienvenida" class="pantalla oculto">
   <header class="bloque">
-    <div class="bloque-fila"><span class="etiqueta">PASAPORTE</span><span class="etiqueta" id="bId"></span></div>
-    <h1 class="bloque-titulo" id="bHola">¡Hola!</h1>
-    <p class="bloque-texto" id="bTexto">Antes de abrir tu pasaporte, completa tus datos. Solo te lo pedimos esta vez.</p>
+    <div class="bloque-fila"><span class="etiqueta" data-t>PASAPORTE</span><span class="etiqueta" id="bId"></span></div>
+    <div class="idiomas" role="group" aria-label="Idioma · Language"><button type="button" data-idioma="es">Español</button><button type="button" data-idioma="en">English</button></div>
+    <h1 class="bloque-titulo" id="bHola" data-t>¡Hola!</h1>
+    <p class="bloque-texto" id="bTexto" data-t>Antes de abrir tu pasaporte, completa tus datos. Solo te lo pedimos esta vez.</p>
   </header>
   <div class="contenido formulario">
     <div class="dos">
-      <label>Nombres<input id="fNombres" type="text" autocomplete="given-name" maxlength="60"></label>
-      <label>Apellidos<input id="fApellidos" type="text" autocomplete="family-name" maxlength="60"></label>
+      <label><span data-t>Nombres</span><input id="fNombres" type="text" autocomplete="given-name" maxlength="60"></label>
+      <label><span data-t>Apellidos</span><input id="fApellidos" type="text" autocomplete="family-name" maxlength="60"></label>
     </div>
-    <div id="cedulaYa" class="dato-fijo oculto"><span>Cédula o pasaporte</span><b id="cedulaYaTexto"></b><small>Si no es la tuya, escríbenos al WhatsApp +593 96 080 0480.</small></div>
-    <label id="campoCedula">Cédula o pasaporte<input id="fCedula" type="text" inputmode="text" autocomplete="off" placeholder="0912345678" maxlength="15"></label>
-    <label id="campoNacimiento">Fecha de nacimiento<input id="fNacimiento" type="date">
-      <span class="ayuda">En tu cumpleaños te llega un regalo de Explore It.</span></label>
-    <label id="campoTelefono">WhatsApp<input id="fTelefono" type="tel" autocomplete="tel" placeholder="099 123 4567" maxlength="20"></label>
-    <label id="campoCorreo">Correo electrónico<input id="fCorreo" type="email" autocomplete="email" placeholder="tucorreo@gmail.com" maxlength="100"></label>
-    <label class="casilla"><input id="fAcepta" type="checkbox"><span>Acepto que Explore It guarde mis datos para mi pasaporte y mis viajes.</span></label>
-    <label class="casilla"><input id="fNovedades" type="checkbox"><span>Quiero recibir salidas nuevas y promociones por WhatsApp o correo (opcional).</span></label>
+    <div id="cedulaYa" class="dato-fijo oculto"><span data-t>Cédula o pasaporte</span><b id="cedulaYaTexto"></b><small data-t>Si no es la tuya, escríbenos al WhatsApp +593 96 080 0480.</small></div>
+    <label id="campoCedula"><span data-t>Cédula o pasaporte</span><input id="fCedula" type="text" inputmode="text" autocomplete="off" placeholder="0912345678" maxlength="15"></label>
+    <label id="campoNacimiento"><span data-t>Fecha de nacimiento</span><input id="fNacimiento" type="date">
+      <span class="ayuda" data-t>En tu cumpleaños te llega un regalo de Explore It.</span></label>
+    <label id="campoTelefono"><span>WhatsApp</span><input id="fTelefono" type="tel" autocomplete="tel" placeholder="099 123 4567" maxlength="20">
+      <span class="ayuda" data-t>Si tu número no es de Ecuador, ponle el código de tu país (por ejemplo, +1).</span></label>
+    <label id="campoCorreo"><span data-t>Correo electrónico</span><input id="fCorreo" type="email" autocomplete="email" placeholder="tucorreo@gmail.com" maxlength="100"></label>
+    <label class="casilla"><input id="fAcepta" type="checkbox"><span data-t>Acepto que Explore It guarde mis datos para mi pasaporte y mis viajes.</span></label>
+    <label class="casilla"><input id="fNovedades" type="checkbox"><span data-t>Quiero recibir salidas nuevas y promociones por WhatsApp o correo (opcional).</span></label>
     <div id="fError" class="aviso-error oculto" role="alert"></div>
-    <button id="fGuardar" class="boton" type="button">Guardar y abrir mi pasaporte</button>
-    <p class="nota">Tus datos solo los ve Explore It. No los compartimos.</p>
+    <button id="fGuardar" class="boton" type="button" data-t>Guardar y abrir mi pasaporte</button>
+    <p class="nota" data-t>Tus datos solo los ve Explore It. No los compartimos.</p>
   </div>
 </section>
 
@@ -74,9 +76,9 @@
         </div>
       </div>
       <div class="cifras">
-        <div><b id="pViajes">0</b><span>viajes</span></div>
+        <div><b id="pViajes">0</b><span data-t>viajes</span></div>
         <i></i>
-        <div><b><span id="pSellos">0</span><small id="pTotal">/18</small></b><span>sellos</span></div>
+        <div><b><span id="pSellos">0</span><small id="pTotal">/18</small></b><span data-t>sellos</span></div>
         <i></i>
         <div><b id="pPaises">0</b><span id="pPaisesTxt">países</span></div>
       </div>
@@ -88,7 +90,7 @@
         <span id="qrSinViaje" class="icono-boleto oculto" aria-hidden="true">
           <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="#5018D8"></path></svg>
         </span>
-        <span class="tarjeta-textos"><b>Tu QR para el check-in</b><span id="qrSub">Muéstraselo al guía el día del viaje</span></span>
+        <span class="tarjeta-textos"><b data-t>Tu QR para el check-in</b><span id="qrSub">Muéstraselo al guía el día del viaje</span></span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5018D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
       </button>
       <button id="botonWallet" class="boton-wallet oculto" type="button">
@@ -102,14 +104,15 @@
         <button id="segMu" type="button" role="tab">El mundo</button>
       </div>
       <div id="gridSellos" class="grid-sellos"></div>
+      <div class="idiomas claro" role="group" aria-label="Idioma · Language"><button type="button" data-idioma="es">Español</button><button type="button" data-idioma="en">English</button></div>
     </div>
   </div>
 
   <div id="tabViajes" class="tab oculto">
     <header class="bloque">
-      <div class="bloque-fila"><span class="etiqueta">PRÓXIMOS VIAJES</span><span class="etiqueta" id="vNombre"></span></div>
-      <h1 class="bloque-titulo">¿A dónde vamos ahora?</h1>
-      <p class="bloque-texto">Toca un viaje para ver su PDF con el itinerario.</p>
+      <div class="bloque-fila"><span class="etiqueta" data-t>PRÓXIMOS VIAJES</span><span class="etiqueta" id="vNombre"></span></div>
+      <h1 class="bloque-titulo" data-t>¿A dónde vamos ahora?</h1>
+      <p class="bloque-texto" data-t>Toca un viaje para ver su PDF con el itinerario.</p>
     </header>
     <div class="contenido">
       <div id="vReservadas"></div>
@@ -119,7 +122,7 @@
 
   <div id="tabPremios" class="tab oculto">
     <header class="bloque">
-      <div class="bloque-fila"><span class="etiqueta">RECOMPENSAS</span><span class="etiqueta" id="rNombre"></span></div>
+      <div class="bloque-fila"><span class="etiqueta" data-t>RECOMPENSAS</span><span class="etiqueta" id="rNombre"></span></div>
       <h1 class="bloque-titulo" id="rTitulo"></h1>
       <p class="bloque-texto" id="rFalta"></p>
       <div class="ruta" id="rRuta"></div>
@@ -130,22 +133,22 @@
         <span class="tarjeta-textos"><b id="rAmigosTitulo">Exploradores que trajiste</b><span id="rAmigosTexto">Toca para ver tus referidos y beneficios.</span></span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5018D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
       </button>
-      <h2 class="titulo-seccion" id="rPremiosTitulo">Premios por viajes</h2>
+      <h2 class="titulo-seccion" id="rPremiosTitulo" data-t>Premios por viajes</h2>
       <div class="linea-premios" id="rPremios"></div>
-      <p class="regla oculto" id="rInfinity">Como socio Infinity, tus viajes nacionales ya son ilimitados: los premios, los descuentos por nivel y el crédito por referidos no aplican para el Infinity.</p>
-      <p class="regla">Ganas tu sello cuando el guía escanea tu QR en la salida.</p>
-      <p class="regla">Tus sellos no vencen. El premio se usa en tu siguiente reserva.</p>
-      <p class="regla">Los premios cuentan tus viajes desde diciembre de 2026, cuando lanzamos el pasaporte. Tus viajes anteriores suman para tu nivel y tus sellos.</p>
+      <p class="regla oculto" id="rInfinity" data-t>Como socio Infinity, tus viajes nacionales ya son ilimitados: los premios, los descuentos por nivel y el crédito por referidos no aplican para el Infinity.</p>
+      <p class="regla" data-t>Ganas tu sello cuando el guía escanea tu QR en la salida.</p>
+      <p class="regla" data-t>Tus sellos no vencen. El premio se usa en tu siguiente reserva.</p>
+      <p class="regla" data-t>Los premios cuentan tus viajes desde diciembre de 2026, cuando lanzamos el pasaporte. Tus viajes anteriores suman para tu nivel y tus sellos.</p>
     </div>
   </div>
 
   <nav class="barra" aria-label="Secciones del pasaporte">
     <button type="button" data-tab="tabPasaporte" class="activo">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><circle cx="12" cy="10" r="3"></circle><path d="M9 16h6"></path></svg>Pasaporte</button>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><circle cx="12" cy="10" r="3"></circle><path d="M9 16h6"></path></svg><span data-t>Pasaporte</span></button>
     <button type="button" data-tab="tabViajes">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>Viajes</button>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg><span data-t>Viajes</span></button>
     <button type="button" data-tab="tabPremios">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M12 8v13M3 12h18M12 8c-2.5 0-5-1.2-5-3a2 2 0 0 1 4 0c0 1.8 1 3 1 3zm0 0c2.5 0 5-1.2 5-3a2 2 0 0 0-4 0c0 1.8-1 3-1 3z"></path></svg>Premios</button>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M12 8v13M3 12h18M12 8c-2.5 0-5-1.2-5-3a2 2 0 0 1 4 0c0 1.8 1 3 1 3zm0 0c2.5 0 5-1.2 5-3a2 2 0 0 0-4 0c0 1.8-1 3-1 3z"></path></svg><span data-t>Premios</span></button>
   </nav>
 </section>
 
@@ -156,36 +159,36 @@
       <div class="boleto-main">
         <div class="boleto-cabeza">
           <img src="logo.png" alt="Explore it Travel Agency" class="boleto-logo">
-          <span>PASE DE ABORDAR</span>
+          <span data-t>PASE DE ABORDAR</span>
         </div>
         <div id="boletoLleno" class="boleto-cuerpo">
           <div class="boleto-ruta">
-            <div class="punto"><small>DESDE</small><b>GYE</b><span id="bolOrigenTxt">Shell · WTC</span></div>
+            <div class="punto"><small data-t>DESDE</small><b>GYE</b><span id="bolOrigenTxt">Shell · WTC</span></div>
             <div class="linea"><i></i><span id="bolIcono"></span><i></i></div>
-            <div class="punto der"><small>HACIA</small><b id="bolCodigo"></b><span id="bolDestino"></span></div>
+            <div class="punto der"><small data-t>HACIA</small><b id="bolCodigo"></b><span id="bolDestino"></span></div>
           </div>
           <div class="boleto-datos">
-            <div class="dato-nombre"><small>PASAJERO</small><b id="qrNombre"></b></div>
-            <div class="dato-fecha"><small>FECHA</small><b id="bolFecha"></b></div>
+            <div class="dato-nombre"><small data-t>PASAJERO</small><b id="qrNombre"></b></div>
+            <div class="dato-fecha"><small data-t>FECHA</small><b id="bolFecha"></b></div>
           </div>
           <img id="bolSello" class="bol-sello oculto" alt="">
         </div>
         <div id="boletoVacio" class="boleto-cuerpo boleto-sin-viaje oculto">
-          <b>Aún no has planeado ningún viaje</b>
-          <span>Cuando reserves, aquí aparece tu pase de abordar con el QR para el check-in.</span>
-          <button id="verAventuras" class="boton" type="button">¿Te gustaría ver las aventuras disponibles?</button>
+          <b data-t>Aún no has planeado ningún viaje</b>
+          <span data-t>Cuando reserves, aquí aparece tu pase de abordar con el QR para el check-in.</span>
+          <button id="verAventuras" class="boton" type="button" data-t>¿Te gustaría ver las aventuras disponibles?</button>
         </div>
       </div>
       <div class="boleto-talon">
         <div id="talonQR" class="talon-qr">
           <canvas id="qrGrande" width="520" height="520" aria-label="Código QR para el check-in"></canvas>
           <b id="qrId"></b>
-          <span>Muéstraselo al guía · sube el brillo</span>
+          <span data-t>Muéstraselo al guía · sube el brillo</span>
           <button id="bolOtro" class="bol-otro oculto" type="button"></button>
         </div>
         <div id="talonVacio" class="talon-vacio oculto">
           <div class="talon-falta">?</div>
-          <span>Tu próximo sello</span>
+          <span data-t>Tu próximo sello</span>
         </div>
       </div>
       <button id="cerrarQR" class="boleto-cerrar" type="button" aria-label="Cerrar">
@@ -197,13 +200,13 @@
 <!-- Foto de perfil: recortar en círculo -->
 <div id="hojaFoto" class="velo oculto" role="dialog" aria-label="Tu foto de perfil">
   <div class="hoja-qr hoja-foto">
-    <b class="hoja-titulo">Tu foto de pasaporte</b>
-    <span class="nota">Muévela con el dedo y acércala con la barra.</span>
+    <b class="hoja-titulo" data-t>Tu foto de pasaporte</b>
+    <span class="nota" data-t>Muévela con el dedo y acércala con la barra.</span>
     <canvas id="recorte" width="600" height="600" aria-label="Vista previa de tu foto"></canvas>
     <input id="zoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="Acercar la foto">
     <div id="fotoError" class="aviso-error oculto" role="alert"></div>
-    <button id="fotoUsar" class="boton" type="button">Usar esta foto</button>
-    <button id="fotoOtra" class="enlace" type="button">Elegir otra</button>
+    <button id="fotoUsar" class="boton" type="button" data-t>Usar esta foto</button>
+    <button id="fotoOtra" class="enlace" type="button" data-t>Elegir otra</button>
   </div>
 </div>
 
@@ -212,23 +215,23 @@
 <div id="hojaReferidos" class="velo oculto" role="dialog" aria-label="Tus referidos">
   <div class="hoja-referidos">
     <span class="tirador" aria-hidden="true"></span>
-    <span class="etiqueta oscura">REFERIDOS</span>
+    <span class="etiqueta oscura" data-t>REFERIDOS</span>
     <div class="ref-cabeza"><b class="ref-num" id="refTotal">0</b><span id="refTitulo">exploradores que trajiste</span></div>
-    <div class="ref-codigo"><span>Tu código de referido</span><b id="refCodigo"></b></div>
-    <a id="refInvitar" class="boton ref-invitar" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Invitar a un amigo por WhatsApp</a>
-    <p class="regla">Tu amigo le escribe a Explore It con tu código y, el día del viaje, el guía lo anota en tu pasaporte.</p>
-    <h3 class="titulo-seccion">Beneficios por traer exploradores</h3>
+    <div class="ref-codigo"><span data-t>Tu código de referido</span><b id="refCodigo"></b></div>
+    <a id="refInvitar" class="boton ref-invitar" href="https://wa.me/" target="_blank" rel="noopener noreferrer" data-t>Invitar a un amigo por WhatsApp</a>
+    <p class="regla" data-t>Tu amigo le escribe a Explore It con tu código y, el día del viaje, el guía lo anota en tu pasaporte.</p>
+    <h3 class="titulo-seccion" data-t>Beneficios por traer exploradores</h3>
     <div id="refCredito" class="ref-credito oculto">
-      <span>Tu crédito para tu próxima reserva</span>
+      <span data-t>Tu crédito para tu próxima reserva</span>
       <b id="refCreditoMonto">$0</b>
       <small id="refCreditoTexto"></small>
     </div>
     <div id="refBeneficios" class="linea-premios"></div>
-    <p id="refPronto" class="regla oculto">Muy pronto vas a ganar premios por cada explorador que traigas. Ya los estamos contando.</p>
-    <p id="refInfinity" class="regla oculto">Como socio Infinity, tus exploradores tienen 10 % de descuento en tours nacionales. El crédito por referidos no aplica para el Infinity.</p>
-    <h3 class="titulo-seccion">Tus viajes con exploradores</h3>
+    <p id="refPronto" class="regla oculto" data-t>Muy pronto vas a ganar premios por cada explorador que traigas. Ya los estamos contando.</p>
+    <p id="refInfinity" class="regla oculto" data-t>Como socio Infinity, tus exploradores tienen 10 % de descuento en tours nacionales. El crédito por referidos no aplica para el Infinity.</p>
+    <h3 class="titulo-seccion" data-t>Tus viajes con exploradores</h3>
     <div id="refViajes" class="ref-viajes"></div>
-    <button id="refCerrar" class="enlace" type="button">Cerrar</button>
+    <button id="refCerrar" class="enlace" type="button" data-t>Cerrar</button>
   </div>
 </div>
 
@@ -256,7 +259,7 @@
         <button id="recPausa" class="pausa oculto" type="button" aria-label="Pausar el recuerdo">
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="#FFFFFF"></path></svg>
         </button>
-        <div class="pelicula-titulo"><span>RECUERDO</span><b id="recPelTitulo"></b><small id="recPelMes"></small></div>
+        <div class="pelicula-titulo"><span data-t>RECUERDO</span><b id="recPelTitulo"></b><small id="recPelMes"></small></div>
       </div>
       <div class="segmento" role="tablist">
         <button id="recTabAlbum" type="button" role="tab" class="activo">Del viaje</button>
@@ -276,7 +279,7 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
     <span id="visorCuenta"></span>
-    <button id="visorBorrar" class="visor-borrar" type="button">Eliminar</button>
+    <button id="visorBorrar" class="visor-borrar" type="button" data-t>Eliminar</button>
   </div>
   <div id="visorMedio" class="visor-medio"></div>
   <button id="visorAnt" class="visor-flecha izq" type="button" aria-label="Anterior">

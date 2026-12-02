@@ -91,6 +91,7 @@ input:focus, select:focus { border-color: var(--morado); }
 /* Buscador, cumpleaños, acompañantes del Infinity y registros sin señal (2 dic 2026) */
 .buscador { margin-top: 2px; }
 .pasajero-datos .etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ingles { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; color: #1F4FB5; background: #E3ECFF; border-radius: 999px; padding: 2px 8px; }
 .cumple { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #A3195B; background: #FCE4EF; border-radius: 999px; padding: 2px 8px; }
 .estado.espera { background: #E7E2F3; color: #4B3B8F; }
 .aviso.espera { background: #EFEAFB; color: #3A2A7A; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
