@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="pasaporte.css?v=19">
+<link rel="stylesheet" href="pasaporte.css?v=20">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="pasaporte.js?v=19" defer></script>
+<script src="pasaporte.js?v=20" defer></script>
 </head>
 <body>
 <!-- Cargando / error -->
@@ -130,8 +130,9 @@
         <span class="tarjeta-textos"><b id="rAmigosTitulo">Exploradores que trajiste</b><span id="rAmigosTexto">Toca para ver tus referidos y beneficios.</span></span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5018D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
       </button>
-      <h2 class="titulo-seccion">Premios</h2>
+      <h2 class="titulo-seccion" id="rPremiosTitulo">Premios por viajes</h2>
       <div class="linea-premios" id="rPremios"></div>
+      <p class="regla oculto" id="rInfinity">Como socio Infinity, tus viajes nacionales ya son ilimitados: los premios, los descuentos por nivel y el crédito por referidos no aplican para el Infinity.</p>
       <p class="regla">Ganas tu sello cuando el guía escanea tu QR en la salida.</p>
       <p class="regla">Tus sellos no vencen. El premio se usa en tu siguiente reserva.</p>
       <p class="regla">Los premios cuentan tus viajes desde diciembre de 2026, cuando lanzamos el pasaporte. Tus viajes anteriores suman para tu nivel y tus sellos.</p>
@@ -217,9 +218,14 @@
     <a id="refInvitar" class="boton ref-invitar" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Invitar a un amigo por WhatsApp</a>
     <p class="regla">Tu amigo le escribe a Explore It con tu código y, el día del viaje, el guía lo anota en tu pasaporte.</p>
     <h3 class="titulo-seccion">Beneficios por traer exploradores</h3>
+    <div id="refCredito" class="ref-credito oculto">
+      <span>Tu crédito para tu próxima reserva</span>
+      <b id="refCreditoMonto">$0</b>
+      <small id="refCreditoTexto"></small>
+    </div>
     <div id="refBeneficios" class="linea-premios"></div>
     <p id="refPronto" class="regla oculto">Muy pronto vas a ganar premios por cada explorador que traigas. Ya los estamos contando.</p>
-    <p id="refInfinity" class="regla oculto">Como socio Infinity, tus exploradores tienen 10 % de descuento en tours nacionales.</p>
+    <p id="refInfinity" class="regla oculto">Como socio Infinity, tus exploradores tienen 10 % de descuento en tours nacionales. El crédito por referidos no aplica para el Infinity.</p>
     <h3 class="titulo-seccion">Tus viajes con exploradores</h3>
     <div id="refViajes" class="ref-viajes"></div>
     <button id="refCerrar" class="enlace" type="button">Cerrar</button>

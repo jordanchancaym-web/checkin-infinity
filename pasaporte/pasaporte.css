@@ -87,8 +87,8 @@ button { font: inherit; cursor: pointer; }
 .vacio { font-size: 13px; color: var(--gris); text-align: center; padding: 18px 8px; }
 
 /* Premios */
-.ruta { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ruta::before { content: ''; position: absolute; left: 12.5%; right: 12.5%; top: 15px; height: 2px; background: rgba(255, 255, 255, .22); }
+.ruta { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ruta::before { content: ''; position: absolute; left: 16.7%; right: 16.7%; top: 15px; height: 2px; background: rgba(255, 255, 255, .22); }
 .ruta-paso { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .ruta-punto { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #3A1A9A; border: 2px solid rgba(255, 255, 255, .35); color: var(--lila); font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 16px; }
 .ruta-paso.paso .ruta-punto { background: #fff; border-color: #fff; }
@@ -96,6 +96,7 @@ button { font: inherit; cursor: pointer; }
 .ruta-paso b { font-size: 12px; font-weight: 600; color: var(--lila); }
 .ruta-paso.paso b, .ruta-paso.actual b { color: #fff; }
 .ruta-paso small { font-size: 11px; color: var(--lila); }
+.ruta-paso small.ruta-beneficio { margin-top: -6px; font-weight: 700; color: #fff; }
 .linea-premios { position: relative; display: flex; flex-direction: column; gap: 22px; padding: 6px 4px; }
 .linea-premios::before { content: ''; position: absolute; left: 19px; top: 22px; bottom: 22px; border-left: 2px dashed #C9BB9F; }
 .premio { position: relative; display: flex; align-items: center; gap: 16px; }
@@ -353,3 +354,9 @@ body.infinity .barra button.activo { color: #7A1BD2; }
 .ref-viaje-textos b { font-size: 14px; color: var(--morado-osc); }
 .ref-viaje-textos span { font-size: 12px; color: var(--gris-2); }
 .hoja-referidos .titulo-seccion { margin: 8px 0 0; }
+
+/* Crédito por referidos */
+.ref-credito { display: flex; flex-direction: column; gap: 2px; background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 16px rgba(36, 16, 94, .08); }
+.ref-credito span { font-size: 12px; font-weight: 600; color: var(--gris); }
+.ref-credito b { font-family: 'Barlow Condensed', sans-serif; font-size: 40px; line-height: 1.05; color: var(--verde); }
+.ref-credito small { font-size: 12px; color: var(--gris-2); }

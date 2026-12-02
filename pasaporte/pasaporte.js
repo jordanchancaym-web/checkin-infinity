@@ -146,7 +146,8 @@
   function pintarPremioCercano() {
     var caja = $('tarjetaPremio'); vaciar(caja);
     var p = datos.premios.filter(function (x) { return !x.listo; })[0] || datos.premios[datos.premios.length - 1];
-    if (!p) { caja.classList.add('oculto'); return; }
+    if (!p || datos.premiosAplican === false) { caja.classList.add('oculto'); return; }
+    caja.classList.remove('oculto');
     var icono = el('div', { clase: 'icono-premio' }, [svg('M3 10h18v11H3z|M12 10v11|M3 14h18|M12 10c-2.5 0-5-1.2-5-3a2 2 0 0 1 4 0c0 1.8 1 3 1 3z|M12 10c2.5 0 5-1.2 5-3a2 2 0 0 0-4 0c0 1.8-1 3-1 3z', '#5018D8', 22)]);
     var puntos = el('div', { clase: 'puntos' });
     var cuentan = datos.viajesPremios != null ? datos.viajesPremios : datos.viajes;
@@ -218,27 +219,36 @@
   function pintarPremios() {
     var d = datos;
     $('rTitulo').textContent = d.nivel.num ? 'Eres ' + d.nivel.nombre : '¡Bienvenido a tu pasaporte!';
-    $('rFalta').textContent = d.siguienteNivel
-      ? 'Te ' + (d.siguienteNivel.faltan === 1 ? 'falta 1 sello' : 'faltan ' + d.siguienteNivel.faltan + ' sellos') + ' para llegar a ' + d.siguienteNivel.nombre + '.'
+    var actual = d.nivel.beneficio ? 'Tu beneficio: ' + d.nivel.beneficio + '. ' : '';
+    var sig = d.siguienteNivel
+      ? 'Te ' + (d.siguienteNivel.faltan === 1 ? 'falta 1 sello' : 'faltan ' + d.siguienteNivel.faltan + ' sellos') + ' para llegar a ' + d.siguienteNivel.nombre +
+        (d.siguienteNivel.beneficio ? ' (' + d.siguienteNivel.beneficio + ')' : '') + '.'
       : 'Llegaste al nivel más alto. ¡Eres leyenda!';
+    $('rFalta').textContent = d.premiosAplican === false ? 'Socio Infinity: tus viajes nacionales son ilimitados.' : actual + sig;
+    var aplica = d.premiosAplican !== false;
+    mostrar('rPremiosTitulo', aplica); mostrar('rPremios', aplica); mostrar('rInfinity', !aplica);
     var ruta = $('rRuta'); vaciar(ruta);
     d.niveles.forEach(function (n) {
       var clase = n.num < d.nivel.num ? ' paso' : (n.num === d.nivel.num ? ' actual' : '');
       var punto = el('div', { clase: 'ruta-punto', texto: n.num < d.nivel.num ? '' : String(n.num) });
       if (n.num < d.nivel.num) punto.appendChild(svg('M5 12.5l4.5 4.5L19 7.5', '#5018D8', 14));
-      ruta.appendChild(el('div', { clase: 'ruta-paso' + clase }, [punto, el('b', { texto: n.nombre }), el('small', { texto: n.rango })]));
+      ruta.appendChild(el('div', { clase: 'ruta-paso' + clase }, [punto, el('b', { texto: n.nombre }), el('small', { texto: n.rango }),
+        n.beneficio ? el('small', { clase: 'ruta-beneficio', texto: n.beneficio + ' siempre' }) : null]));
     });
     var amigos = d.amigos || 0;
     $('rAmigos').textContent = amigos;
     $('rAmigosTitulo').textContent = amigos === 1 ? 'Explorador que trajiste' : 'Exploradores que trajiste';
-    $('rAmigosTexto').textContent = amigos ? '¡Gracias por compartir Explore It! Toca para ver tus referidos y beneficios.'
-                                           : 'Invita a tus amigos a viajar. Toca para ver cómo y qué ganas.';
+    var cr = d.referidos && d.referidos.credito;
+    $('rAmigosTexto').textContent = cr
+      ? (cr.disponible ? 'Tienes $' + cr.disponible + ' de crédito. Ganas $' + cr.porReferido + ' por cada explorador que traigas.'
+                       : 'Ganas $' + cr.porReferido + ' de crédito por cada explorador que traigas. Toca para ver cómo.')
+      : (amigos ? '¡Gracias por compartir Explore It! Toca para ver tus referidos.' : 'Invita a tus amigos a viajar. Toca para ver cómo.');
     var lista = $('rPremios'); vaciar(lista);
     d.premios.forEach(function (p) {
       var faltan = p.sellos - (d.viajesPremios != null ? d.viajesPremios : d.viajes);
       var punto = el('div', { clase: 'premio-punto' }, [p.listo ? svg('M5 12.5l4.5 4.5L19 7.5', '#FFFFFF', 15) : svg('M7 11V8a5 5 0 0 1 10 0v3|M5 11h14v10H5z', '#9C8F75', 14)]);
       lista.appendChild(el('div', { clase: 'premio' + (p.listo ? ' listo' : '') }, [punto, el('div', { clase: 'premio-textos' }, [
-        el('small', { texto: p.sellos + ' SELLOS' }), el('b', { texto: p.premio }),
+        el('small', { texto: p.sellos + (p.sellos === 1 ? ' SELLO' : ' SELLOS') }), el('b', { texto: p.premio }),
         el('span', { texto: p.listo ? 'Desbloqueado' : 'Te ' + (faltan === 1 ? 'falta 1 sello' : 'faltan ' + faltan + ' sellos') })
       ])]));
     });
@@ -263,8 +273,15 @@
         el('span', { texto: b.listo ? 'Desbloqueado' : 'Te ' + (faltan === 1 ? 'falta 1 explorador' : 'faltan ' + faltan + ' exploradores') })
       ])]));
     });
+    var cr = r.credito;
+    if (cr) {
+      $('refCreditoMonto').textContent = '$' + cr.disponible;
+      $('refCreditoTexto').textContent = 'Ganas $' + cr.porReferido + ' por cada explorador que traigas' +
+        (cr.usado ? ' (ya usaste $' + cr.usado + ' de $' + cr.ganado + ').' : '. Se descuenta de tu próxima reserva.');
+    }
+    mostrar('refCredito', !!cr);
     mostrar('refBeneficios', !!(r.beneficios || []).length);
-    mostrar('refPronto', !(r.beneficios || []).length);
+    mostrar('refPronto', !cr && !(r.beneficios || []).length && !d.infinity);
     mostrar('refInfinity', !!d.infinity);
     var viajes = $('refViajes'); vaciar(viajes);
     if (!(r.viajes || []).length) viajes.appendChild(el('p', { clase: 'regla', texto: 'Todavía no hay viajes con exploradores. ¡El primero puede ser el próximo!' }));
@@ -940,7 +957,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 19;
+  var VERSION = 20;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
