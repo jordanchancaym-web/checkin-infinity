@@ -144,8 +144,9 @@
     if (!p) { caja.classList.add('oculto'); return; }
     var icono = el('div', { clase: 'icono-premio' }, [svg('M3 10h18v11H3z|M12 10v11|M3 14h18|M12 10c-2.5 0-5-1.2-5-3a2 2 0 0 1 4 0c0 1.8 1 3 1 3z|M12 10c2.5 0 5-1.2 5-3a2 2 0 0 0-4 0c0 1.8-1 3-1 3z', '#5018D8', 22)]);
     var puntos = el('div', { clase: 'puntos' });
-    for (var i = 0; i < p.sellos; i++) puntos.appendChild(el('i', { clase: i < datos.viajes ? 'lleno' : '' }));
-    var faltan = p.sellos - datos.viajes;
+    var cuentan = datos.viajesPremios != null ? datos.viajesPremios : datos.viajes;
+    for (var i = 0; i < p.sellos; i++) puntos.appendChild(el('i', { clase: i < cuentan ? 'lleno' : '' }));
+    var faltan = p.sellos - cuentan;
     var texto = p.listo ? '¡Desbloqueado! Se aplica en tu próxima reserva.' : 'Te ' + (faltan === 1 ? 'falta 1 sello' : 'faltan ' + faltan + ' sellos') + ' para desbloquearlo.';
     caja.appendChild(icono);
     caja.appendChild(el('div', { clase: 'tarjeta-textos', estilo: { gap: '6px' } }, [
@@ -170,7 +171,7 @@
         var img = el('img', { attrs: { src: s.img, alt: 'Sello ' + s.nombre, loading: 'lazy' }, estilo: { '--r': giro(s.clave) + 'deg', transform: 'rotate(' + giro(s.clave) + 'deg)' } });
         if (vistos.indexOf(s.clave) < 0) img.className = 'sello-nuevo';
         celda = el('button', { clase: 'celda', attrs: { type: 'button', 'aria-label': 'Ver los recuerdos de ' + s.nombre } },
-          [img, el('span', { clase: 'fecha', texto: fechaBonita(s.fecha) + (s.veces > 1 ? ' · x' + s.veces : '') })]);
+          [img, el('span', { clase: 'fecha', texto: s.fisico ? 'Pasaporte físico' : fechaBonita(s.fecha) + (s.veces > 1 ? ' · x' + s.veces : '') })]);
         celda.addEventListener('click', function () { abrirRecuerdo(s); });
       } else {
         celda = el('div', { clase: 'celda' }, [el('div', { clase: 'falta', texto: '?' }), el('span', { clase: 'nombre', texto: s.nombre })]);
@@ -224,7 +225,7 @@
     });
     var lista = $('rPremios'); vaciar(lista);
     d.premios.forEach(function (p) {
-      var faltan = p.sellos - d.viajes;
+      var faltan = p.sellos - (d.viajesPremios != null ? d.viajesPremios : d.viajes);
       var punto = el('div', { clase: 'premio-punto' }, [p.listo ? svg('M5 12.5l4.5 4.5L19 7.5', '#FFFFFF', 15) : svg('M7 11V8a5 5 0 0 1 10 0v3|M5 11h14v10H5z', '#9C8F75', 14)]);
       lista.appendChild(el('div', { clase: 'premio' + (p.listo ? ' listo' : '') }, [punto, el('div', { clase: 'premio-textos' }, [
         el('small', { texto: p.sellos + ' SELLOS' }), el('b', { texto: p.premio }),
@@ -404,7 +405,7 @@
   function abrirRecuerdo(s) {
     rec = { sello: s, datos: memoria[s.clave] || null, tab: 'album' };
     var img = $('recSello'); img.src = s.img; img.alt = 'Sello ' + s.nombre; img.style.transform = 'rotate(' + giro(s.clave) + 'deg)';
-    $('recN').textContent = 'SELLO'; $('recNombre').textContent = s.nombre; $('recFecha').textContent = fechaBonita(s.fecha);
+    $('recN').textContent = 'SELLO'; $('recNombre').textContent = s.nombre; $('recFecha').textContent = s.fisico ? 'Del pasaporte físico' : fechaBonita(s.fecha);
     $('recCargando').textContent = 'Abriendo tus recuerdos…';
     mostrar('hojaRecuerdo', true); document.body.classList.add('quieto');
     $('hojaRecuerdo').querySelector('.rec-contenido').scrollTop = 0;
@@ -494,9 +495,9 @@
   function pintarRecuerdo() {
     var r = rec.datos;
     mostrar('recCargando', false);
-    $('recN').textContent = 'SELLO N.º ' + r.n;
+    $('recN').textContent = r.n ? 'SELLO N.º ' + r.n : 'SELLO';
     var ultima = r.visitas[r.visitas.length - 1] || {};
-    $('recFecha').textContent = fechaBonita(ultima.fecha) + (ultima.guia ? ' · Guía: ' + ultima.guia : '') +
+    $('recFecha').textContent = (r.visitas.length ? fechaBonita(ultima.fecha) : 'Del pasaporte físico') + (ultima.guia ? ' · Guía: ' + ultima.guia : '') +
       (r.visitas.length > 1 ? ' · ' + r.visitas.length + ' visitas' : '');
     $('recTabAlbum').textContent = 'Del viaje · ' + r.album.length;
     $('recTabMias').textContent = 'Mías · ' + r.mias.length;
@@ -803,6 +804,7 @@
     mostrar('campoNacimiento', datos.faltan.nacimiento);
     mostrar('campoTelefono', datos.faltan.telefono);
     mostrar('campoCorreo', datos.faltan.correo);
+    mostrar('campoCedula', !!datos.faltan.cedula);
     mostrar('bienvenida', true); mostrar('app', false);
   }
   $('fGuardar').addEventListener('click', function () {
@@ -811,17 +813,19 @@
       nombres: $('fNombres').value.trim(), apellidos: $('fApellidos').value.trim(),
       nacimiento: datos.faltan.nacimiento ? $('fNacimiento').value : '',
       telefono: datos.faltan.telefono ? $('fTelefono').value.trim() : '',
-      correo: datos.faltan.correo ? $('fCorreo').value.trim() : ''
+      correo: datos.faltan.correo ? $('fCorreo').value.trim() : '',
+      cedula: datos.faltan.cedula ? $('fCedula').value.trim() : ''
     };
     var problema = '';
     if (!f.nombres || !f.apellidos) problema = 'Escribe tus nombres y apellidos.';
     else if (datos.faltan.nacimiento && !f.nacimiento) problema = 'Falta tu fecha de nacimiento.';
     else if (datos.faltan.telefono && f.telefono.replace(/\D/g, '').length < 9) problema = 'Falta tu número de WhatsApp.';
     else if (datos.faltan.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo)) problema = 'Revisa tu correo electrónico.';
+    else if (datos.faltan.cedula && f.cedula.replace(/[\s.\-]/g, '').length < 6) problema = 'Escribe tu número de cédula o pasaporte.';
     else if (!$('fAcepta').checked) problema = 'Acepta el uso de tus datos para continuar.';
     if (problema) { err.textContent = problema; err.classList.remove('oculto'); return; }
     var b = $('fGuardar'); b.disabled = true; b.textContent = 'Guardando…';
-    llamar('completarPerfil', token, f.nombres, f.apellidos, f.nacimiento, f.telefono, f.correo, true, $('fNovedades').checked)
+    llamar('completarPerfil', token, f.nombres, f.apellidos, f.nacimiento, f.telefono, f.correo, true, $('fNovedades').checked, f.cedula)
       .then(function () { return cargar(true); })
       .catch(function (e) { err.textContent = e.message; err.classList.remove('oculto'); })
       .finally(function () { b.disabled = false; b.textContent = 'Guardar y abrir mi pasaporte'; });
@@ -852,7 +856,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 11;
+  var VERSION = 12;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })

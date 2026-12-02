@@ -169,6 +169,7 @@
     mostrar('accMarcar', p.estado !== 'Asistió');
     mostrar('accDeshacer', p.estado === 'Asistió');
     mostrar('accQR', !p.sinPasaporte);
+    mostrar('accFisico', !p.sinPasaporte);
     mostrar('hojaAcciones', true);
   }
   function cerrarAcciones() { mostrar('hojaAcciones', false); }
@@ -190,6 +191,45 @@
       .catch(error).finally(function () { cargando(false); });
   });
   $('accQR').addEventListener('click', function () { var p = elegido; cerrarAcciones(); if (p) mostrarQR(p.fila, false); });
+
+  /* ---------- sellos del pasaporte físico (los pasa el guía al digital) ---------- */
+  var fis = { fila: 0, sellos: [] };
+  $('accFisico').addEventListener('click', function () {
+    var s = salidaActual(), p = elegido; if (!s || !p) return;
+    cerrarAcciones(); error(); cargando(true, 'Abriendo sus sellos…');
+    llamar('sellosFisicos', estado.token, s.id, p.fila).then(function (r) {
+      fis.fila = p.fila; fis.sellos = r.sellos;
+      $('fisNombre').textContent = r.nombre;
+      $('fisCanje').textContent = r.canje ? 'Última vez: ' + r.canje : '';
+      pintarFisicos();
+      mostrar('hojaFisico', true);
+    }).catch(error).finally(function () { cargando(false); });
+  });
+  function pintarFisicos() {
+    var g = $('fisGrid'); vaciar(g);
+    fis.sellos.forEach(function (x) {
+      var b = el('button', { clase: 'fis-sello' + (x.digital ? ' digital' : '') + (x.fisico ? ' elegido' : ''),
+        attrs: { type: 'button', 'aria-pressed': String(!!x.fisico), 'aria-label': x.nombre } }, [
+        el('img', { attrs: { src: x.img, alt: '', loading: 'lazy' } }),
+        el('span', { texto: x.digital ? 'Ya en digital' : x.nombre })
+      ]);
+      if (x.digital) b.disabled = true;
+      else b.addEventListener('click', function () { x.fisico = !x.fisico; pintarFisicos(); });
+      g.appendChild(b);
+    });
+    var n = fis.sellos.filter(function (x) { return x.fisico; }).length;
+    $('fisGuardar').textContent = n ? 'Guardar ' + n + (n === 1 ? ' sello' : ' sellos') : 'Guardar (ninguno)';
+  }
+  function cerrarFisico() { mostrar('hojaFisico', false); }
+  $('fisCancelar').addEventListener('click', cerrarFisico);
+  $('hojaFisico').addEventListener('click', function (e) { if (e.target === $('hojaFisico')) cerrarFisico(); });
+  $('fisGuardar').addEventListener('click', function () {
+    var s = salidaActual(); if (!s) return;
+    var indices = fis.sellos.filter(function (x) { return x.fisico; }).map(function (x) { return x.i; }).join(',');
+    cerrarFisico(); error(); cargando(true, 'Guardando sus sellos…');
+    llamar('canjearSellos', estado.token, s.id, fis.fila, indices).then(function (r) { exito(r.mensaje); })
+      .catch(error).finally(function () { cargando(false); });
+  });
 
   /* ---------- QR del pasaporte para que el pasajero lo abra en su celular ---------- */
   function dibujarQR(canvas, texto) {

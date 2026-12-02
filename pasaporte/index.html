@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="pasaporte.css?v=11">
+<link rel="stylesheet" href="pasaporte.css?v=12">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="pasaporte.js?v=11" defer></script>
+<script src="pasaporte.js?v=12" defer></script>
 </head>
 <body>
 <!-- Cargando / error -->
@@ -44,6 +44,7 @@
       <label>Nombres<input id="fNombres" type="text" autocomplete="given-name" maxlength="60"></label>
       <label>Apellidos<input id="fApellidos" type="text" autocomplete="family-name" maxlength="60"></label>
     </div>
+    <label id="campoCedula">Cédula o pasaporte<input id="fCedula" type="text" inputmode="text" autocomplete="off" placeholder="0912345678" maxlength="15"></label>
     <label id="campoNacimiento">Fecha de nacimiento<input id="fNacimiento" type="date">
       <span class="ayuda">En tu cumpleaños te llega un regalo de Explore It.</span></label>
     <label id="campoTelefono">WhatsApp<input id="fTelefono" type="tel" autocomplete="tel" placeholder="099 123 4567" maxlength="20"></label>
@@ -126,6 +127,7 @@
       <div class="linea-premios" id="rPremios"></div>
       <p class="regla">Ganas tu sello cuando el guía escanea tu QR en la salida.</p>
       <p class="regla">Tus sellos no vencen. El premio se usa en tu siguiente reserva.</p>
+      <p class="regla">Los premios cuentan tus viajes desde diciembre de 2026, cuando lanzamos el pasaporte. Tus viajes anteriores suman para tu nivel y tus sellos.</p>
     </div>
   </div>
 
