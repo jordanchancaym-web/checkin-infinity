@@ -87,3 +87,17 @@ input:focus, select:focus { border-color: var(--morado); }
 .fis-sello.digital { background: transparent; }
 .fis-sello.digital img { opacity: .9; filter: none; }
 .fis-sello.digital span { color: #0E6B3C; }
+
+/* Buscador, cumpleaños, acompañantes del Infinity y registros sin señal (2 dic 2026) */
+.buscador { margin-top: 2px; }
+.pasajero-datos .etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cumple { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #A3195B; background: #FCE4EF; border-radius: 999px; padding: 2px 8px; }
+.estado.espera { background: #E7E2F3; color: #4B3B8F; }
+.aviso.espera { background: #EFEAFB; color: #3A2A7A; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.enlace-mini { border: 0; background: transparent; color: var(--morado); font: inherit; font-size: 13px; font-weight: 700; padding: 4px 0; flex-shrink: 0; }
+.acomp { display: flex; flex-direction: column; gap: 6px; border-radius: 16px; background: var(--lila-claro); padding: 12px 14px; }
+.acomp-titulo { font-size: 14px; color: var(--morado-osc); }
+.acomp-fila { display: flex; align-items: center; gap: 10px; }
+.acomp-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: var(--morado); font-size: 22px; font-weight: 700; line-height: 1; }
+.acomp-n { min-width: 28px; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-size: 26px; color: var(--morado-osc); }
+.acomp-sumar { height: 44px; margin-left: auto; background: var(--morado); color: #fff; }

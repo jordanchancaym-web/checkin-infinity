@@ -36,7 +36,7 @@
       return j.datos;
     }, function (e) {
       if (e && typeof e.codigo === 'string') throw e;
-      throw nuevoError('No hay conexión con el servidor. Revisa el internet e intenta otra vez.');
+      throw nuevoError('No hay conexión con el servidor. Revisa el internet e intenta otra vez.', 'RED');
     }).finally(function () { if (reloj) clearTimeout(reloj); });
   }
 
@@ -80,7 +80,8 @@
 
   /* ---------- sesión ---------- */
   function cerrarSesionLocal() {
-    borrar(CLAVE_SESION);
+    borrar(CLAVE_SESION); borrar('infinitySesionDatos');
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('infinityLista_') === 0) localStorage.removeItem(k); }); } catch (e) {}
     estado.token = ''; estado.guia = '';
     $('quien').textContent = 'Explore It'; mostrar('salir', false); mostrar('cifras', false);
     $('titulo').textContent = 'Check-in de guías'; $('subtitulo').textContent = 'Entra con tu PIN.';
@@ -89,6 +90,7 @@
   function abrirSesion(token, r) {
     estado.token = token; estado.guia = r.guia; estado.salidas = r.salidas || [];
     guardar(CLAVE_SESION, token);
+    guardar('infinitySesionDatos', JSON.stringify({ guia: r.guia, salidas: estado.salidas }));
     $('quien').textContent = 'Guía: ' + r.guia; mostrar('salir', true);
     var sel = $('salida'); vaciar(sel);
     estado.salidas.forEach(function (s) {
@@ -100,6 +102,7 @@
     mostrar('acciones', estado.salidas.length > 0);
     mostrar('pantallaPin', false); mostrar('pantallaSalida', true);
     if (estado.salidas.length) cargarLista(); else { $('titulo').textContent = 'Sin salidas hoy'; $('subtitulo').textContent = ''; }
+    pintarCola(); enviarCola();
   }
   function salidaActual() { var id = $('salida').value; return estado.salidas.filter(function (s) { return s.id === id; })[0]; }
 
@@ -111,6 +114,9 @@
   });
   $('pin').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('entrar').click(); });
   $('salir').addEventListener('click', function () {
+    var n = leerCola().length;
+    if (n && !window.confirm('Hay ' + n + (n === 1 ? ' registro' : ' registros') + ' esperando señal. Si sales, se borran. ¿Salir igual?')) return;
+    if (n) guardarCola([]);
     var t = estado.token; cerrarSesionLocal(); error();
     if (t) llamar('salir', t).catch(function () {});
   });
@@ -122,9 +128,20 @@
     $('titulo').textContent = s.viaje; $('subtitulo').textContent = fechaBonita(s.fecha);
     if (!silencioso) cargando(true, 'Cargando la lista…');
     return llamar('pasajeros', estado.token, s.id).then(function (lista) {
-      estado.lista = lista; pintarLista();
-    }).catch(error).finally(function () { if (!silencioso) cargando(false); });
+      estado.lista = lista; aplicarCola(); pintarLista(); guardarListaLocal();
+    }).catch(function (e) {
+      var g = e.codigo === 'RED' ? listaLocal(s.id) : null;
+      if (!g) { error(e); return; }
+      estado.lista = g.lista; aplicarCola(); pintarLista();
+      error(nuevoError('Sin señal: te muestro la lista guardada a las ' + hora(g.cuando) + '. Lo que registres se guarda y se envía solo cuando vuelva el internet.'));
+    }).finally(function () { if (!silencioso) cargando(false); });
   }
+  function hora(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function guardarListaLocal() { var s = salidaActual(); if (s) guardar('infinityLista_' + s.id, JSON.stringify({ cuando: Date.now(), lista: estado.lista })); }
+  function listaLocal(id) { try { var g = JSON.parse(leer('infinityLista_' + id) || 'null'); return g && g.lista ? g : null; } catch (e) { return null; } }
+  function sinTildes(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  var ORDEN = { 'Pendiente': 0, 'Asistió': 1, 'No show': 2 };
+  $('buscarPasajero').addEventListener('input', pintarLista);
 
   function pintarLista() {
     var lista = estado.lista, caja = $('lista'); vaciar(caja);
@@ -138,7 +155,11 @@
     mostrar('cerrarSalida', lista.length > 0 && pend > 0);
     $('salidaCerrada').textContent = cerrada ? 'Salida cerrada: ' + ok + ' asistieron y ' + ns + ' quedaron como no show. Ya está guardado en la hoja.' : '';
     mostrar('salidaCerrada', cerrada);
-    lista.forEach(function (p) {
+    var q = sinTildes($('buscarPasajero').value.trim());
+    var visibles = lista.filter(function (p) { return !q || sinTildes(p.nombre).indexOf(q) >= 0; })
+      .sort(function (a, b) { return ((ORDEN[a.estado] || 0) - (ORDEN[b.estado] || 0)) || a.nombre.localeCompare(b.nombre, 'es'); });
+    mostrar('sinCoincidencias', !!q && !visibles.length && lista.length > 0);
+    visibles.forEach(function (p) {
       var etiqueta, clase = '';
       if (p.sinPasaporte) { etiqueta = 'Sin pasaporte: falta su cédula o WhatsApp en la hoja'; }
       else if (p.infinity) { etiqueta = '∞ Infinity · ' + p.previos + (p.previos === 1 ? ' viaje' : ' viajes'); clase = 'infinity'; }
@@ -146,11 +167,14 @@
       else if (p.previos >= 4) { etiqueta = 'Frecuente · ' + p.previos + ' viajes'; clase = 'frecuente'; }
       else { etiqueta = p.previos + (p.previos === 1 ? ' viaje' : ' viajes'); }
       if (!p.sinPasaporte && !p.pasaporteAbierto) etiqueta += ' · aún no abre su pasaporte';
-      var est = p.estado === 'Asistió' ? ['ok', 'Asistió'] : (p.estado === 'No show' ? ['ns', 'No show'] : ['pend', 'Pendiente']);
+      if (p.infinity && p.acompanantes) etiqueta += ' · +' + p.acompanantes + (p.acompanantes === 1 ? ' acompañante' : ' acompañantes');
+      var est = p.enEspera ? ['espera', 'En espera'] : (p.estado === 'Asistió' ? ['ok', 'Asistió'] : (p.estado === 'No show' ? ['ns', 'No show'] : ['pend', 'Pendiente']));
       var ini = p.nombre.split(/\s+/).filter(function (w) { return w.length > 2; }).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
       var fila = el('button', { clase: 'pasajero', attrs: { type: 'button' } }, [
         el('span', { clase: 'inicial', texto: ini }),
-        el('span', { clase: 'pasajero-datos' }, [el('b', { texto: p.nombre }), el('span', { clase: clase, texto: etiqueta })]),
+        el('span', { clase: 'pasajero-datos' }, [el('b', { texto: p.nombre }), el('span', { clase: 'etiquetas' }, [
+          p.cumple ? el('span', { clase: 'cumple', texto: 'Cumple años en este viaje' }) : null,
+          el('span', { clase: clase, texto: etiqueta })])]),
         el('span', { clase: 'estado ' + est[0], texto: est[1] })
       ]);
       fila.addEventListener('click', function () { tocarPasajero(p); });
@@ -166,6 +190,11 @@
     $('accDetalle').textContent = p.estado === 'Asistió' ? 'Ya está marcado como asistió.' :
       (p.sinPasaporte ? 'No tiene pasaporte: falta su cédula o WhatsApp en la hoja.' :
       (p.pasaporteAbierto ? 'Ya tiene su pasaporte abierto.' : 'Todavía no abre su pasaporte: muéstrale el QR.'));
+    if (p.infinity && p.estado !== 'Asistió') $('accDetalle').textContent += ' Es socio del Infinity: después de marcarlo puedes sumar sus acompañantes.';
+    if (p.cumple) $('accDetalle').textContent += ' ¡Cumple años en este viaje!';
+    acomp.n = 1; $('acompN').textContent = '1';
+    $('acompYa').textContent = p.acompanantes ? 'Ya sumaste ' + p.acompanantes + ' en esta salida.' : '';
+    mostrar('accAcomp', !!p.infinity && p.estado === 'Asistió' && !p.enEspera);
     mostrar('accMarcar', p.estado !== 'Asistió');
     mostrar('accDeshacer', p.estado === 'Asistió');
     mostrar('accQR', !p.sinPasaporte);
@@ -173,6 +202,15 @@
     mostrar('hojaAcciones', true);
   }
   function cerrarAcciones() { mostrar('hojaAcciones', false); }
+  var acomp = { n: 1 };
+  $('acompMenos').addEventListener('click', function () { acomp.n = Math.max(1, acomp.n - 1); $('acompN').textContent = acomp.n; });
+  $('acompMas').addEventListener('click', function () { acomp.n = Math.min(20, acomp.n + 1); $('acompN').textContent = acomp.n; });
+  $('acompSumar').addEventListener('click', function () {
+    var s = salidaActual(), p = elegido; if (!s || !p) return;
+    cerrarAcciones(); error(); cargando(true, 'Sumando acompañantes…');
+    llamar('acompanantes', estado.token, s.id, p.fila, acomp.n).then(function (r) { exito(r.mensaje); return cargarLista(true); })
+      .catch(error).finally(function () { cargando(false); });
+  });
   $('accCancelar').addEventListener('click', cerrarAcciones);
   $('hojaAcciones').addEventListener('click', function (e) { if (e.target === $('hojaAcciones')) cerrarAcciones(); });
   $('accMarcar').addEventListener('click', function () {
@@ -182,7 +220,12 @@
       exito(r.mensaje, r.sello);
       if (r.nuevo) mostrarQR(r.fila, true);
       return cargarLista(true);
-    }).catch(error).finally(function () { cargando(false); });
+    }).catch(function (e) {
+      if (e.codigo !== 'RED') { error(e); return; }
+      encolar({ fn: 'marcar', salida: s.id, args: [p.fila], etiqueta: p.nombre });
+      marcarLocal(function (x) { return x.fila === p.fila; });
+      exito('Sin señal: guardé la asistencia de ' + p.nombre + '. Se envía sola cuando vuelva el internet.');
+    }).finally(function () { cargando(false); });
   });
   $('accDeshacer').addEventListener('click', function () {
     var s = salidaActual(), p = elegido; if (!s || !p) return;
@@ -265,13 +308,22 @@
       exito(r.mensaje, r.sello); $('codigo').value = '';
       if (r.nuevo && r.fila) mostrarQR(r.fila, true);
       return cargarLista(true);
-    }).catch(error).finally(function () { cargando(false); });
+    }).catch(function (e) {
+      if (e.codigo !== 'RED') { error(e); return; }
+      encolar({ fn: 'checkin', salida: s.id, args: [codigo], etiqueta: codigo });
+      var p = marcarLocal(function (x) { return x.viajero && x.viajero === String(codigo).toUpperCase(); });
+      $('codigo').value = '';
+      exito('Sin señal: guardé el registro de ' + (p ? p.nombre : codigo) + '. Se envía solo cuando vuelva el internet.');
+    }).finally(function () { cargando(false); });
   }
   $('buscar').addEventListener('click', function () { registrarCodigo($('codigo').value.trim()); });
   $('codigo').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('buscar').click(); });
 
   $('cerrarSalida').addEventListener('click', function () {
     var s = salidaActual(); if (!s) return;
+    if (leerCola().some(function (x) { return x.salida === s.id; })) {
+      error(nuevoError('Todavía hay registros esperando señal. Cierra la salida cuando se envíen (o toca «Enviar ahora»).')); return;
+    }
     var pend = estado.lista.filter(function (p) { return p.estado !== 'Asistió' && p.estado !== 'No show'; }).length;
     if (!window.confirm('¿Cerrar la salida? ' + pend + (pend === 1 ? ' pasajero queda' : ' pasajeros quedan') + ' como no show.')) return;
     error(); cargando(true, 'Cerrando la salida…');
@@ -362,6 +414,72 @@
     img.src = URL.createObjectURL(f);
   });
 
+  /* ---------- sin señal: los registros quedan en espera en este celular y se envían solos ---------- */
+  var CLAVE_COLA = 'infinityCola', enviando = false;
+  function leerCola() { try { return JSON.parse(leer(CLAVE_COLA) || '[]'); } catch (e) { return []; } }
+  function guardarCola(c) { if (c.length) guardar(CLAVE_COLA, JSON.stringify(c)); else borrar(CLAVE_COLA); pintarCola(); }
+  function encolar(item) {
+    var c = leerCola();
+    var igual = c.some(function (x) { return x.fn === item.fn && x.salida === item.salida && String(x.args[0]) === String(item.args[0]); });
+    if (!igual) { item.cuando = Date.now(); c.push(item); guardarCola(c); }
+  }
+  function pintarCola() {
+    var n = leerCola().length;
+    $('enEsperaTexto').textContent = n === 1 ? '1 registro esperando señal' : n + ' registros esperando señal';
+    mostrar('enEspera', n > 0);
+  }
+  function marcarLocal(cumple) {
+    var p = estado.lista.filter(cumple)[0];
+    if (p) { p.estado = 'Asistió'; p.enEspera = true; pintarLista(); guardarListaLocal(); }
+    return p;
+  }
+  function aplicarCola() {
+    var s = salidaActual(); if (!s) return;
+    leerCola().filter(function (x) { return x.salida === s.id; }).forEach(function (x) {
+      estado.lista.forEach(function (p) {
+        var es = x.fn === 'marcar' ? p.fila === x.args[0] : (p.viajero && p.viajero === String(x.args[0]).toUpperCase());
+        if (es && p.estado !== 'Asistió') { p.estado = 'Asistió'; p.enEspera = true; }
+      });
+    });
+  }
+  function enviarCola() {
+    if (enviando || !estado.token) return;
+    var c = leerCola(); if (!c.length) return;
+    enviando = true;
+    var item = c[0];
+    llamar.apply(null, [item.fn, estado.token, item.salida].concat(item.args)).then(function (r) {
+      quitarPrimero();
+      if (r && r.mensaje) exito('Enviado: ' + r.mensaje, r.sello);
+      return true;
+    }, function (e) {
+      if (e.codigo === 'RED') return false;
+      if (e.codigo === 'SESION') { error(e); return false; }
+      quitarPrimero();
+      error(nuevoError('No se pudo registrar ' + item.etiqueta + ': ' + e.message));
+      return true;
+    }).then(function (seguir) {
+      enviando = false;
+      if (!seguir) return;
+      if (leerCola().length) enviarCola(); else cargarLista(true);
+    });
+  }
+  function quitarPrimero() { var c = leerCola(); c.shift(); guardarCola(c); }
+  $('enviarAhora').addEventListener('click', function () { error(); enviarCola(); });
+  window.addEventListener('online', enviarCola);
+  setInterval(function () { if (navigator.onLine !== false) enviarCola(); }, 20000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) enviarCola(); });
+
+  // La página queda guardada en el celular: si se recarga sin señal, igual abre (sw.js: primero la red, si no hay, lo guardado).
+  if ('serviceWorker' in navigator) {
+    try {
+      var urlSW = 'sw.js';
+      if (window.trustedTypes && window.trustedTypes.createPolicy) {
+        urlSW = window.trustedTypes.createPolicy('registro-sw', { createScriptURL: function (u) { if (u === 'sw.js') return u; throw new Error('URL no permitida'); } }).createScriptURL('sw.js');
+      }
+      navigator.serviceWorker.register(urlSW).catch(function () {});
+    } catch (e) {}
+  }
+
   /* ---------- inicio ---------- */
   var tokenGuardado = leer(CLAVE_SESION);
   if (tokenGuardado) {
@@ -369,6 +487,9 @@
     llamar('sesion', tokenGuardado).then(function (r) { abrirSesion(tokenGuardado, r); })
       .catch(function (e) {
         if (e.codigo === 'SESION') { cerrarSesionLocal(); return; }
+        var g = null;
+        if (e.codigo === 'RED') { try { g = JSON.parse(leer('infinitySesionDatos') || 'null'); } catch (x) { g = null; } }
+        if (g && g.guia) { abrirSesion(tokenGuardado, g); return; }
         mostrar('pantallaPin', true); error(e);
       })
       .finally(function () { cargando(false); });
