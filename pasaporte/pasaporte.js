@@ -230,9 +230,9 @@
     });
     var amigos = d.amigos || 0;
     $('rAmigos').textContent = amigos;
-    $('rAmigosTitulo').textContent = amigos === 1 ? 'Amigo que trajiste' : 'Amigos que trajiste';
-    $('rAmigosTexto').textContent = amigos ? '¡Gracias por compartir Explore It! Cada amigo que viaja contigo queda anotado aquí.'
-                                           : 'Cuando viajes con amigos, el guía los anota aquí.';
+    $('rAmigosTitulo').textContent = amigos === 1 ? 'Explorador que trajiste' : 'Exploradores que trajiste';
+    $('rAmigosTexto').textContent = amigos ? '¡Gracias por compartir Explore It! Toca para ver tus referidos y beneficios.'
+                                           : 'Invita a tus amigos a viajar. Toca para ver cómo y qué ganas.';
     var lista = $('rPremios'); vaciar(lista);
     d.premios.forEach(function (p) {
       var faltan = p.sellos - (d.viajesPremios != null ? d.viajesPremios : d.viajes);
@@ -243,6 +243,44 @@
       ])]));
     });
   }
+
+  /* ---------- referidos: los exploradores que trajo (pedido de Jordan, 2 dic) ---------- */
+  function abrirReferidos() {
+    var d = datos, r = d.referidos || { total: d.amigos || 0, viajes: [], beneficios: [] };
+    $('refTotal').textContent = r.total;
+    $('refTitulo').textContent = r.total === 1 ? 'explorador que trajiste' : 'exploradores que trajiste';
+    $('refCodigo').textContent = d.id;
+    var nombre = String(d.nombre || '').split(/\s+/)[0] || '';
+    var texto = '¡Vente a viajar conmigo con Explore It! Escríbeles al WhatsApp +593 96 080 0480 y diles que vas de parte de ' +
+      nombre + ' (código ' + d.id + '). https://wa.me/593960800480';
+    $('refInvitar').href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+    var lista = $('refBeneficios'); vaciar(lista);
+    (r.beneficios || []).forEach(function (b) {
+      var faltan = b.exploradores - r.total;
+      var punto = el('div', { clase: 'premio-punto' }, [b.listo ? svg('M5 12.5l4.5 4.5L19 7.5', '#FFFFFF', 15) : svg('M7 11V8a5 5 0 0 1 10 0v3|M5 11h14v10H5z', '#9C8F75', 14)]);
+      lista.appendChild(el('div', { clase: 'premio' + (b.listo ? ' listo' : '') }, [punto, el('div', { clase: 'premio-textos' }, [
+        el('small', { texto: b.exploradores + (b.exploradores === 1 ? ' EXPLORADOR' : ' EXPLORADORES') }), el('b', { texto: b.beneficio }),
+        el('span', { texto: b.listo ? 'Desbloqueado' : 'Te ' + (faltan === 1 ? 'falta 1 explorador' : 'faltan ' + faltan + ' exploradores') })
+      ])]));
+    });
+    mostrar('refBeneficios', !!(r.beneficios || []).length);
+    mostrar('refPronto', !(r.beneficios || []).length);
+    mostrar('refInfinity', !!d.infinity);
+    var viajes = $('refViajes'); vaciar(viajes);
+    if (!(r.viajes || []).length) viajes.appendChild(el('p', { clase: 'regla', texto: 'Todavía no hay viajes con exploradores. ¡El primero puede ser el próximo!' }));
+    (r.viajes || []).forEach(function (v) {
+      viajes.appendChild(el('div', { clase: 'ref-viaje' }, [
+        el('span', { clase: 'ref-viaje-textos' }, [el('b', { texto: v.viaje }), el('span', { texto: fechaBonita(v.fecha) })]),
+        el('span', { clase: 'chip lleno', texto: '+' + v.n })
+      ]));
+    });
+    mostrar('hojaReferidos', true); document.body.classList.add('quieto');
+    $('hojaReferidos').querySelector('.hoja-referidos').scrollTop = 0;
+  }
+  function cerrarReferidos() { mostrar('hojaReferidos', false); document.body.classList.remove('quieto'); }
+  $('botonReferidos').addEventListener('click', abrirReferidos);
+  $('refCerrar').addEventListener('click', cerrarReferidos);
+  $('hojaReferidos').addEventListener('click', function (e) { if (e.target === $('hojaReferidos')) cerrarReferidos(); });
 
   /* ---------- fotos y videos en el Drive de Explore It ---------- */
   var IMG_DRIVE = 'https://lh3.googleusercontent.com/d/';
@@ -902,7 +940,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 18;
+  var VERSION = 19;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })

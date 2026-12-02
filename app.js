@@ -167,7 +167,7 @@
       else if (p.previos >= 4) { etiqueta = 'Frecuente · ' + p.previos + ' viajes'; clase = 'frecuente'; }
       else { etiqueta = p.previos + (p.previos === 1 ? ' viaje' : ' viajes'); }
       if (!p.sinPasaporte && !p.pasaporteAbierto) etiqueta += ' · aún no abre su pasaporte';
-      if (p.acompanantes) etiqueta += ' · trajo ' + p.acompanantes + (p.acompanantes === 1 ? ' amigo' : ' amigos');
+      if (p.acompanantes) etiqueta += ' · trajo ' + p.acompanantes + (p.acompanantes === 1 ? ' explorador' : ' exploradores');
       var est = p.enEspera ? ['espera', 'En espera'] : (p.estado === 'Asistió' ? ['ok', 'Asistió'] : (p.estado === 'No show' ? ['ns', 'No show'] : ['pend', 'Pendiente']));
       var ini = p.nombre.split(/\s+/).filter(function (w) { return w.length > 2; }).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
       var fila = el('button', { clase: 'pasajero', attrs: { type: 'button' } }, [
@@ -190,12 +190,12 @@
     $('accDetalle').textContent = p.estado === 'Asistió' ? 'Ya está marcado como asistió.' :
       (p.sinPasaporte ? 'No tiene pasaporte: falta su cédula o WhatsApp en la hoja.' :
       (p.pasaporteAbierto ? 'Ya tiene su pasaporte abierto.' : 'Todavía no abre su pasaporte: muéstrale el QR.'));
-    if (p.estado !== 'Asistió') $('accDetalle').textContent += ' Después de marcarlo puedes anotar los amigos que trajo.';
+    if (p.estado !== 'Asistió') $('accDetalle').textContent += ' Después de marcarlo puedes anotar los exploradores que trajo.';
     if (p.cumple) $('accDetalle').textContent += ' ¡Cumple años en este viaje!';
     acomp.n = 1; $('acompN').textContent = '1';
     $('acompYa').textContent = p.acompanantes ? 'Ya anotaste ' + p.acompanantes + ' en este viaje.' : '';
     $('acompNota').textContent = p.infinity ? 'Quedan en su pasaporte y suman a «Amigos que viajaron contigo» en su Infinity (ellos tienen 10 % en tours nacionales).'
-                                            : 'Quedan anotados en su pasaporte: así sabemos quién trae amigos a viajar.';
+                                            : 'Quedan en su pasaporte como sus referidos: así sabemos quién trae exploradores a viajar.';
     mostrar('accAcomp', p.estado === 'Asistió' && !p.enEspera);
     mostrar('accMarcar', p.estado !== 'Asistió');
     mostrar('accDeshacer', p.estado === 'Asistió');
@@ -209,7 +209,7 @@
   $('acompMas').addEventListener('click', function () { acomp.n = Math.min(20, acomp.n + 1); $('acompN').textContent = acomp.n; });
   $('acompSumar').addEventListener('click', function () {
     var s = salidaActual(), p = elegido; if (!s || !p) return;
-    cerrarAcciones(); error(); cargando(true, 'Anotando amigos…');
+    cerrarAcciones(); error(); cargando(true, 'Anotando exploradores…');
     llamar('acompanantes', estado.token, s.id, p.fila, acomp.n).then(function (r) { exito(r.mensaje); return cargarLista(true); })
       .catch(error).finally(function () { cargando(false); });
   });

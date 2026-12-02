@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="pasaporte.css?v=18">
+<link rel="stylesheet" href="pasaporte.css?v=19">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="pasaporte.js?v=18" defer></script>
+<script src="pasaporte.js?v=19" defer></script>
 </head>
 <body>
 <!-- Cargando / error -->
@@ -125,10 +125,11 @@
       <div class="ruta" id="rRuta"></div>
     </header>
     <div class="contenido">
-      <div class="tarjeta tarjeta-amigos">
+      <button id="botonReferidos" class="tarjeta tarjeta-amigos" type="button">
         <span class="amigos-num" id="rAmigos">0</span>
-        <span class="tarjeta-textos"><b id="rAmigosTitulo">Amigos que trajiste</b><span id="rAmigosTexto">Cuando viajes con amigos, el guía los anota aquí.</span></span>
-      </div>
+        <span class="tarjeta-textos"><b id="rAmigosTitulo">Exploradores que trajiste</b><span id="rAmigosTexto">Toca para ver tus referidos y beneficios.</span></span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5018D8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
       <h2 class="titulo-seccion">Premios</h2>
       <div class="linea-premios" id="rPremios"></div>
       <p class="regla">Ganas tu sello cuando el guía escanea tu QR en la salida.</p>
@@ -206,6 +207,25 @@
 </div>
 
 <!-- Recuerdos de un sello -->
+<!-- Referidos: los exploradores que trajo, su código para invitar y los beneficios -->
+<div id="hojaReferidos" class="velo oculto" role="dialog" aria-label="Tus referidos">
+  <div class="hoja-referidos">
+    <span class="tirador" aria-hidden="true"></span>
+    <span class="etiqueta oscura">REFERIDOS</span>
+    <div class="ref-cabeza"><b class="ref-num" id="refTotal">0</b><span id="refTitulo">exploradores que trajiste</span></div>
+    <div class="ref-codigo"><span>Tu código de referido</span><b id="refCodigo"></b></div>
+    <a id="refInvitar" class="boton ref-invitar" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Invitar a un amigo por WhatsApp</a>
+    <p class="regla">Tu amigo le escribe a Explore It con tu código y, el día del viaje, el guía lo anota en tu pasaporte.</p>
+    <h3 class="titulo-seccion">Beneficios por traer exploradores</h3>
+    <div id="refBeneficios" class="linea-premios"></div>
+    <p id="refPronto" class="regla oculto">Muy pronto vas a ganar premios por cada explorador que traigas. Ya los estamos contando.</p>
+    <p id="refInfinity" class="regla oculto">Como socio Infinity, tus exploradores tienen 10 % de descuento en tours nacionales.</p>
+    <h3 class="titulo-seccion">Tus viajes con exploradores</h3>
+    <div id="refViajes" class="ref-viajes"></div>
+    <button id="refCerrar" class="enlace" type="button">Cerrar</button>
+  </div>
+</div>
+
 <div id="hojaRecuerdo" class="velo oculto" role="dialog" aria-label="Recuerdos del sello">
   <div class="hoja-recuerdo">
     <div class="agarre"><i></i></div>
