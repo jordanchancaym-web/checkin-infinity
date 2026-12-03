@@ -168,7 +168,8 @@
       else { etiqueta = p.previos + (p.previos === 1 ? ' viaje' : ' viajes'); }
       if (!p.sinPasaporte && !p.pasaporteAbierto) etiqueta += ' · aún no abre su pasaporte';
       if (p.acompanantes) etiqueta += ' · trajo ' + p.acompanantes + (p.acompanantes === 1 ? ' explorador' : ' exploradores');
-      var est = p.enEspera ? ['espera', 'En espera'] : (p.estado === 'Asistió' ? ['ok', 'Asistió'] : (p.estado === 'No show' ? ['ns', 'No show'] : ['pend', 'Pendiente']));
+      var est = p.enEspera ? (p.estado === 'No show' ? ['ns', 'No show · en espera'] : ['espera', 'En espera'])
+        : (p.estado === 'Asistió' ? ['ok', 'Asistió'] : (p.estado === 'No show' ? ['ns', 'No show'] : ['pend', 'Pendiente']));
       var ini = p.nombre.split(/\s+/).filter(function (w) { return w.length > 2; }).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
       var fila = el('button', { clase: 'pasajero', attrs: { type: 'button' } }, [
         el('span', { clase: 'inicial', texto: ini }),
@@ -198,7 +199,7 @@
     $('acompYa').textContent = p.acompanantes ? 'Ya anotaste ' + p.acompanantes + ' en este viaje.' : '';
     $('acompNota').textContent = p.infinity ? 'Quedan en su pasaporte y suman a «Amigos que viajaron contigo» en su Infinity (ellos tienen 10 % en tours nacionales).'
                                             : 'Quedan en su pasaporte como sus referidos: así sabemos quién trae exploradores a viajar.';
-    mostrar('accAcomp', p.estado === 'Asistió' && !p.enEspera);
+    mostrar('accAcomp', p.estado === 'Asistió');
     mostrar('accMarcar', p.estado !== 'Asistió');
     mostrar('accDeshacer', p.estado === 'Asistió');
     mostrar('accQR', !p.sinPasaporte);
@@ -211,9 +212,19 @@
   $('acompMas').addEventListener('click', function () { acomp.n = Math.min(20, acomp.n + 1); $('acompN').textContent = acomp.n; });
   $('acompSumar').addEventListener('click', function () {
     var s = salidaActual(), p = elegido; if (!s || !p) return;
-    cerrarAcciones(); error(); cargando(true, 'Anotando exploradores…');
-    llamar('acompanantes', estado.token, s.id, p.fila, acomp.n).then(function (r) { exito(r.mensaje); return cargarLista(true); })
-      .catch(error).finally(function () { cargando(false); });
+    cerrarAcciones(); error();
+    var n = acomp.n;
+    var sinSenal = function () {
+      encolar({ fn: 'acompanantes', salida: s.id, args: [p.fila, n], etiqueta: 'los exploradores de ' + p.nombre });
+      aplicarCola(); pintarLista(); guardarListaLocal();
+      exito('Sin señal: anoté ' + (n === 1 ? '1 explorador' : n + ' exploradores') + ' de ' + p.nombre + '. Se envía solo cuando vuelva el internet.');
+    };
+    // Si su asistencia todavía está en espera, esto va detrás en la misma cola (se envía en orden)
+    if (p.enEspera || leerCola().some(function (x) { return x.salida === s.id; })) { sinSenal(); enviarCola(); return; }
+    cargando(true, 'Anotando exploradores…');
+    llamar('acompanantes', estado.token, s.id, p.fila, n).then(function (r) { exito(r.mensaje); return cargarLista(true); })
+      .catch(function (e) { if (e.codigo === 'RED') sinSenal(); else error(e); })
+      .finally(function () { cargando(false); });
   });
   $('accCancelar').addEventListener('click', cerrarAcciones);
   $('hojaAcciones').addEventListener('click', function (e) { if (e.target === $('hojaAcciones')) cerrarAcciones(); });
@@ -331,15 +342,21 @@
 
   $('cerrarSalida').addEventListener('click', function () {
     var s = salidaActual(); if (!s) return;
-    if (leerCola().some(function (x) { return x.salida === s.id; })) {
-      error(nuevoError('Todavía hay registros esperando señal. Cierra la salida cuando se envíen (o toca «Enviar ahora»).')); return;
-    }
     var pend = estado.lista.filter(function (p) { return p.estado !== 'Asistió' && p.estado !== 'No show'; }).length;
     if (!window.confirm('¿Cerrar la salida? ' + pend + (pend === 1 ? ' pasajero queda' : ' pasajeros quedan') + ' como no show.')) return;
-    error(); cargando(true, 'Cerrando la salida…');
+    error();
+    var sinSenal = function () {
+      encolar({ fn: 'cerrarSalida', salida: s.id, args: [], etiqueta: 'el cierre de la salida' });
+      cerrarLocal(s.id);
+      exito('Sin señal: la salida se cierra sola cuando vuelva el internet, después de enviar los registros que están en espera.');
+    };
+    // Con registros en espera, el cierre va al final de la cola: así nadie que sí vino queda como no show
+    if (leerCola().some(function (x) { return x.salida === s.id; })) { sinSenal(); enviarCola(); return; }
+    cargando(true, 'Cerrando la salida…');
     llamar('cerrarSalida', estado.token, s.id).then(function (r) {
       exito('Salida cerrada: ' + r.asistieron + ' asistieron y ' + r.noShow + ' no show.'); return cargarLista(true);
-    }).catch(error).finally(function () { cargando(false); });
+    }).catch(function (e) { if (e.codigo === 'RED') sinSenal(); else error(e); })
+      .finally(function () { cargando(false); });
   });
 
   /* ---------- cámara en vivo ---------- */
@@ -430,8 +447,15 @@
   function guardarCola(c) { if (c.length) guardar(CLAVE_COLA, JSON.stringify(c)); else borrar(CLAVE_COLA); pintarCola(); }
   function encolar(item) {
     var c = leerCola();
-    var igual = c.some(function (x) { return x.fn === item.fn && x.salida === item.salida && String(x.args[0]) === String(item.args[0]); });
+    var igual = c.filter(function (x) { return x.fn === item.fn && x.salida === item.salida && String(x.args[0]) === String(item.args[0]); })[0];
+    if (igual && item.fn === 'acompanantes') { igual.args[1] = Math.min(20, (parseInt(igual.args[1], 10) || 0) + item.args[1]); guardarCola(c); return; }
     if (!igual) { item.cuando = Date.now(); c.push(item); guardarCola(c); }
+  }
+  /** Cierre sin señal: en la lista del celular, los que no están marcados quedan como no show (en espera). */
+  function cerrarLocal(salidaId) {
+    var s = salidaActual(); if (!s || s.id !== salidaId) return;
+    estado.lista.forEach(function (p) { if (p.estado !== 'Asistió' && p.estado !== 'No show') { p.estado = 'No show'; p.enEspera = true; } });
+    pintarLista(); guardarListaLocal();
   }
   function pintarCola() {
     var n = leerCola().length;
@@ -445,8 +469,15 @@
   }
   function aplicarCola() {
     var s = salidaActual(); if (!s) return;
+    // Exploradores: lo del servidor (acompBase) + lo que está en espera; así no se cuenta dos veces al abrir la lista guardada
+    estado.lista.forEach(function (p) { if (p.acompBase === undefined) p.acompBase = p.acompanantes || 0; p.acompanantes = p.acompBase; });
     leerCola().filter(function (x) { return x.salida === s.id; }).forEach(function (x) {
+      if (x.fn === 'cerrarSalida') {
+        estado.lista.forEach(function (p) { if (p.estado !== 'Asistió' && p.estado !== 'No show') { p.estado = 'No show'; p.enEspera = true; } });
+        return;
+      }
       estado.lista.forEach(function (p) {
+        if (x.fn === 'acompanantes') { if (p.fila === x.args[0]) p.acompanantes = (p.acompanantes || 0) + (parseInt(x.args[1], 10) || 0); return; }
         var es = x.fn === 'marcar' ? p.fila === x.args[0] : (p.viajero && p.viajero === String(x.args[0]).toUpperCase());
         if (es && p.estado !== 'Asistió') { p.estado = 'Asistió'; p.enEspera = true; }
       });
@@ -460,6 +491,7 @@
     llamar.apply(null, [item.fn, estado.token, item.salida].concat(item.args)).then(function (r) {
       quitarPrimero();
       if (r && r.mensaje) exito('Enviado: ' + r.mensaje, r.sello);
+      else if (item.fn === 'cerrarSalida' && r) exito('Salida cerrada: ' + r.asistieron + ' asistieron y ' + r.noShow + ' no show.');
       return true;
     }, function (e) {
       if (e.codigo === 'RED') return false;
