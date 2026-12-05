@@ -1136,15 +1136,17 @@
   // la cédula va tapada y no se cambia desde aquí. Con un servidor viejo (sin confirmar) se piden solo los datos que faltan.
   var formulario = { todo: false, cedulaYa: '' };
   /** Saludo y explicación de arriba del formulario (se vuelven a poner si cambia el idioma). */
+  // «Pasajero Invitado 1»: nombre provisional de quien se sumó a último momento sin datos (5 dic 2026); no se le propone.
+  function nombreConocido() { var n = String(datos.nombre || '').trim(); return /^pasajero invitado\b/i.test(n) ? '' : n; }
   function textosFormulario() {
-    var palabras = String(datos.nombre || '').trim().split(/\s+/).filter(Boolean), c = datos.confirmar;
+    var palabras = nombreConocido().split(/\s+/).filter(Boolean), c = datos.confirmar;
     $('bHola').textContent = t('¡Hola, {nombre}!', { nombre: palabras[0] || t('viajero') });
     var tenemos = !!(c && (c.correo || c.nacimiento || c.telefono || c.cedula));
     $('bTexto').textContent = t(tenemos ? 'Revisa que tus datos estén bien y corrige lo que haga falta. Solo te lo pedimos esta vez.'
                                         : 'Antes de abrir tu pasaporte, completa tus datos. Solo te lo pedimos esta vez.');
   }
   function mostrarFormulario() {
-    var palabras = String(datos.nombre || '').trim().split(/\s+/).filter(Boolean);
+    var palabras = nombreConocido().split(/\s+/).filter(Boolean);
     var corte = palabras.length >= 4 ? 2 : 1;
     $('fNombres').value = palabras.slice(0, corte).join(' ');
     $('fApellidos').value = palabras.slice(corte).join(' ');
@@ -1208,11 +1210,23 @@
     mostrar('portada', true);
     if (!sinMovimiento()) { void p.offsetWidth; p.classList.add('entrando'); }
   }
+  /** No sabemos nada de esta persona: sin cédula, WhatsApp ni correo (p. ej. se sumó al viaje a último momento). */
+  function sinNingunDato(d) {
+    return !!(d && !d.perfilCompleto && d.faltan && d.faltan.cedula && d.faltan.telefono && d.faltan.correo);
+  }
   function abrir() {
     var p = $('portada'), visible = !p.classList.contains('oculto');
     try { sessionStorage.setItem('pasaporteAbierto', '1'); } catch (e) {}
-    // Pasaporte primero (pedido de Jordan, 2 dic 2026): se abre directo y los datos se completan después, desde la tarjeta
-    if (datos) { mostrar('bienvenida', false); mostrar('app', true); }
+    // Pasaporte primero (pedido de Jordan, 2 dic 2026): se abre directo y los datos se completan después, desde la tarjeta.
+    // Excepción (Jordan, 5 dic 2026): si no tenemos ningún dato suyo, el formulario sale solo (una vez por visita;
+    // con «Ahora no, ver mi pasaporte» lo puede dejar para después).
+    if (datos) {
+      var pedir = false;
+      if (sinNingunDato(datos)) {
+        try { pedir = sessionStorage.getItem('pasaporteFormulario') !== '1'; sessionStorage.setItem('pasaporteFormulario', '1'); } catch (e) { pedir = true; }
+      }
+      if (pedir) mostrarFormulario(); else { mostrar('bienvenida', false); mostrar('app', true); }
+    }
     if (!visible || !datos || sinMovimiento() || p.classList.contains('abriendo')) { if (!p.classList.contains('abriendo')) { p.classList.remove('entrando'); mostrar('portada', false); } return; }
     var hecho = false;
     var fin = function () { if (hecho) return; hecho = true; p.classList.remove('abriendo', 'entrando'); mostrar('portada', false); };
@@ -1289,7 +1303,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 22;
+  var VERSION = 23;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
