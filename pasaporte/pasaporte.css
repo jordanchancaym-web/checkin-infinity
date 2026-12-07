@@ -187,6 +187,7 @@ body.quieto { overflow: hidden; }
 .pelicula { cursor: pointer; }
 .pelicula.vacia { cursor: default; height: auto; background: linear-gradient(135deg, #24105E, #5018D8); }
 .pelicula.vacia .pelicula-sombra { display: none; }
+.pelicula.generando { cursor: default; }
 .pelicula.vacia .pelicula-titulo { position: relative; left: auto; right: auto; bottom: auto; padding: 16px; }
 .pelicula-titulo em { font-style: normal; font-size: 13px; line-height: 1.35; color: #FFFFFF; margin-top: 6px; }
 .diapos img.inicio { animation: portada-viva 14s ease-in-out infinite alternate; }

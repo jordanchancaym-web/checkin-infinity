@@ -224,6 +224,7 @@
     'Del viaje · {n}': 'From the trip · {n}', 'Mías · {n}': 'Mine · {n}',
     'Ver el recuerdo': 'Play the memory', 'Pausar el recuerdo': 'Pause the memory',
     'RECUERDO': 'MEMORY', 'TU RECUERDO': 'YOUR MEMORY',
+    'Tu video de recuerdo se está generando. Demorará un poco.': 'Your memory video is being made. It will take a little while.',
     'Descargar video': 'Download video', 'Descargar video · al terminar': 'Download video · when it ends',
     'Se descarga sin música, por derechos de autor.': 'It downloads without music, for copyright reasons.',
     'Este navegador no puede guardar el video. Prueba con Safari o Chrome actualizados.': "This browser can't save the video. Try an up-to-date Safari or Chrome.",
@@ -1365,25 +1366,28 @@
   var peli = { clave: '' };
   function pintarPelicula() {
     if (!rec || !rec.datos) return;
-    var s = itemsCine(), mias = rec.tab === 'mias', ed = editadoDelViaje(), hay = !!ed || s.fotos.length + s.videos.length > 0;
-    var clave = rec.tab + '|' + LANG + '|' + (ed ? 'ed|' : '') + s.fotos.concat(s.videos).map(function (x) { return x.id; }).join(',');
+    var s = itemsCine(), mias = rec.tab === 'mias', ed = editadoDelViaje(), gen = generandoEditado(ed), hay = !!ed || s.fotos.length + s.videos.length > 0;
+    var clave = rec.tab + '|' + LANG + '|' + (gen ? 'gen|' : (ed ? 'ed|' : '')) + s.fotos.concat(s.videos).map(function (x) { return x.id; }).join(',');
     if (peli.clave === clave) return;
     peli.clave = clave;
     var cont = $('recDiapos');
     vaciar(cont);
     mostrar('recPelicula', hay || mias);
     $('recPelicula').classList.toggle('vacia', !hay);
+    $('recPelicula').classList.toggle('generando', gen);
     $('recPelicula').setAttribute('tabindex', hay ? '0' : '-1');
     $('recPelEtiqueta').textContent = t(mias ? 'TU RECUERDO' : 'RECUERDO');
     $('recPelTitulo').textContent = rec.datos.nombre;
     $('recPelMes').textContent = mesDelRecuerdo();
-    mostrar('recPelVacia', !hay); mostrar('recPlay', hay); mostrar('recMusica', hay && !!MUSICA_RECUERDO);
-    var portada = s.portada || s.videos[0] || (ed ? { id: (ed.vertical || ed.horizontal).ver } : null);
+    mostrar('recPelVacia', !hay); mostrar('recPelGenerando', gen); mostrar('recPlay', hay && !gen); mostrar('recMusica', hay && !gen && !!MUSICA_RECUERDO);
+    var portada = s.portada || s.videos[0] || (ed && !gen ? { id: (ed.vertical || ed.horizontal).ver } : null);
     if (portada) cont.appendChild(el('img', { clase: 'inicio', attrs: { src: portada.local || urlImagen(portada.id, 1080), alt: '' } }));
   }
   function pararPelicula() { peli.clave = ''; }
   /** El video editado del viaje (Explore It lo sube a la carpeta «Recuerdo» del álbum): solo en «Del viaje». */
   function editadoDelViaje() { return rec && rec.datos && rec.tab !== 'mias' && rec.datos.video ? rec.datos.video : null; }
+  /** La carpeta «Recuerdo» ya está en el álbum pero todavía sin el video: «se está generando» (pedido de Jordan, 7 dic 2026). */
+  function generandoEditado(ed) { return !!(ed && ed.generando && !ed.vertical && !ed.horizontal); }
   function tocarPelicula() { if (rec && rec.datos && !$('recPelicula').classList.contains('vacia')) abrirCine(); }
   $('recPelicula').addEventListener('click', tocarPelicula);
   $('recPelicula').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocarPelicula(); } });
@@ -1436,6 +1440,7 @@
 
   function abrirCine() {
     var s = itemsCine(), ed = editadoDelViaje();
+    if (generandoEditado(ed)) { aviso(t('Tu video de recuerdo se está generando. Demorará un poco.')); return; }
     if (!ed && !s.fotos.length && !s.videos.length) return;
     if (ed) { abrirEditado(ed); return; }          // el play, dentro del toque (así suena en el iPhone)
     desbloquearAudio();
@@ -2269,7 +2274,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 26;
+  var VERSION = 29;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
