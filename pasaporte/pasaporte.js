@@ -1846,6 +1846,8 @@
 
   /* ---------- el video editado (ya con la música; el de descargar va sin la canción) ---------- */
   var videoCine = $('cineVideo');
+  // Con crossorigin el navegador manda el Origin del sitio: sin él (la página es no-referrer) Google bloquea la clave (403)
+  videoCine.crossOrigin = 'anonymous';
   function abrirEditado(ed) {
     cerrarCine();
     var pref = window.innerWidth > window.innerHeight ? 'horizontal' : 'vertical';
@@ -2282,7 +2284,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 30;
+  var VERSION = 31;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })

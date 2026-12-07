@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="pasaporte.css?v=30">
+<link rel="stylesheet" href="pasaporte.css?v=31">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="pasaporte.js?v=30" defer></script>
+<script src="pasaporte.js?v=31" defer></script>
 </head>
 <body>
 <!-- Cargando / error -->
@@ -331,7 +331,7 @@
   </div>
   <div id="cineMedio" class="cine-medio">
     <canvas id="cineLienzo" width="720" height="1280"></canvas>
-    <video id="cineVideo" class="oculto" playsinline webkit-playsinline preload="auto"></video>
+    <video id="cineVideo" class="oculto" playsinline webkit-playsinline preload="auto" crossorigin="anonymous"></video>
     <div id="cineCargando" class="cine-cargando"><i></i><span id="cineCargandoTexto"></span></div>
     <p id="cineError" class="cine-cargando oculto" data-t>No se pudo cargar el recuerdo. Revisa tu señal e intenta otra vez.</p>
     <span id="cinePlay" class="play oculto" role="button" aria-label="Ver el recuerdo">
