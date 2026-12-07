@@ -4,9 +4,9 @@
  * - Las imágenes (sellos, fotos de los viajes, foto de perfil y miniaturas de recuerdos) y las fuentes: primero lo guardado.
  * - Los pedidos al servidor (Apps Script, POST) no se tocan: los datos del pasaporte los guarda la página.
  * La primera vez que se abre necesita internet: antes no hay nada guardado. */
-var PAGINA = 'pasaporte-pagina-v23';
+var PAGINA = 'pasaporte-pagina-v24';
 var IMAGENES = 'pasaporte-img-v1';
-var BASICOS = ['./', 'pasaporte.css?v=23', 'pasaporte.js?v=23', 'logo.png', 'icono-pasaporte.png', '../favicon-32.png',
+var BASICOS = ['./', 'pasaporte.css?v=24', 'pasaporte.js?v=24', 'logo.png', 'icono-pasaporte.png', '../favicon-32.png',
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
 
 self.addEventListener('install', function (e) {

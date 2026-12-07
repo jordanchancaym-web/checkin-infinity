@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; frame-src https://drive.google.com; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.googleapis.com https://lh3.googleusercontent.com; frame-src https://drive.google.com; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#4114B9">
@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="pasaporte.css?v=23">
+<link rel="stylesheet" href="pasaporte.css?v=24">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="pasaporte.js?v=23" defer></script>
+<script src="pasaporte.js?v=24" defer></script>
 </head>
 <body>
 <!-- Cargando / error -->
@@ -271,9 +271,18 @@
         <button id="recTabAlbum" type="button" role="tab" class="activo">Del viaje</button>
         <button id="recTabMias" type="button" role="tab">Mías</button>
       </div>
+      <div id="recAcciones" class="rec-acciones oculto">
+        <span id="recSelTexto"></span>
+        <button id="recSeleccionar" type="button">Seleccionar</button>
+      </div>
       <p id="recCargando" class="vacio">Abriendo tus recuerdos…</p>
       <div id="recGrid" class="rec-grid"></div>
       <p id="recNota" class="rec-nota"></p>
+    </div>
+    <div id="recBarraSel" class="rec-barra-sel oculto">
+      <button id="selVer" type="button"></button>
+      <button id="selFav" type="button"></button>
+      <button id="selBajar" class="principal" type="button"></button>
     </div>
   </div>
 </div>
@@ -288,12 +297,28 @@
     <button id="visorBorrar" class="visor-borrar" type="button" data-t>Eliminar</button>
   </div>
   <div id="visorMedio" class="visor-medio"></div>
+  <div class="visor-abajo">
+    <button id="visorElegir" class="visor-accion oculto" type="button"></button>
+    <button id="visorFav" class="visor-accion oculto" type="button"></button>
+    <button id="visorBajar" class="visor-accion" type="button"></button>
+  </div>
   <button id="visorAnt" class="visor-flecha izq" type="button" aria-label="Anterior">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
   </button>
   <button id="visorSig" class="visor-flecha der" type="button" aria-label="Siguiente">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
   </button>
+</div>
+
+<!-- Descarga de fotos y videos (en el iPhone se guardan con «Compartir › Guardar») -->
+<div id="bajando" class="bajando oculto" role="dialog" aria-label="Descarga">
+  <div class="bajando-caja">
+    <b id="bajTitulo"></b>
+    <span id="bajTexto"></span>
+    <div class="bajando-barra"><i id="bajBarra"></i></div>
+    <button id="bajGuardar" class="boton oculto" type="button"></button>
+    <button id="bajCancelar" class="enlace" type="button" data-t>Cancelar</button>
+  </div>
 </div>
 
 <div id="aviso" class="aviso-flotante oculto" role="status"></div>

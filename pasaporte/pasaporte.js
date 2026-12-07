@@ -243,6 +243,33 @@
     '¿Eliminar este video de tu pasaporte?': 'Delete this video from your passport?',
     '¿Eliminar esta foto de tu pasaporte?': 'Delete this photo from your passport?',
     'Eliminado.': 'Deleted.',
+    // seleccionar, favoritas y descargar
+    'Seleccionar': 'Select', 'Cancelar': 'Cancel', '1 elegida': '1 selected', '{n} elegidas': '{n} selected',
+    'Toca las fotos y videos que quieras': 'Tap the photos and videos you want',
+    'Ver': 'View', 'Favoritas': 'Favorite', 'Quitar': 'Remove', 'Descargar': 'Download', 'Descarga': 'Download',
+    'Favorita': 'Favorite', 'Elegida': 'Selected', 'Elegir': 'Select',
+    'Tus favoritas · {n}': 'Your favorites · {n}', 'Subidas por ti': 'Uploaded by you',
+    'Guardada en «Mías» ♥': 'Saved to "Mine" ♥', '{n} guardadas en «Mías» ♥': '{n} saved to "Mine" ♥',
+    'Quitada de «Mías»': 'Removed from "Mine"', '{n} quitadas de «Mías»': '{n} removed from "Mine"',
+    'Listo para guardar': 'Ready to save',
+    'Descargando 1 foto…': 'Downloading 1 photo…', 'Descargando {n} fotos…': 'Downloading {n} photos…',
+    'Descargando 1 video…': 'Downloading 1 video…', 'Descargando {n} videos…': 'Downloading {n} videos…',
+    ' Luego sigue 1 foto más.': ' Then 1 more photo.', ' Luego siguen {n} fotos más.': ' Then {n} more photos.',
+    ' Después, el video.': ' Then the video.', ' Después, los {n} videos.': ' Then the {n} videos.',
+    'Guardar 1 foto en tu celular': 'Save 1 photo to your phone', 'Guardar {n} fotos en tu celular': 'Save {n} photos to your phone',
+    'Falta 1 video': '1 video left', 'Faltan {n} videos': '{n} videos left',
+    'Los videos se descargan uno por uno y quedan en Archivos › Descargas. Desde ahí: Compartir › Guardar video.': 'Videos download one at a time to Files › Downloads. From there: Share › Save Video.',
+    'Descargar video {i} de {n} · {mb} MB': 'Download video {i} of {n} · {mb} MB',
+    'Tu video se está descargando: queda en Archivos › Descargas.': 'Your video is downloading: it goes to Files › Downloads.',
+    'Tu video se está descargando.': 'Your video is downloading.',
+    'No se pudo descargar 1 foto. Intenta otra vez.': "1 photo couldn't be downloaded. Try again.",
+    'No se pudieron descargar {n} fotos. Intenta otra vez.': "{n} photos couldn't be downloaded. Try again.",
+    '¡Listo! Las fotos ya están en tu celular y los videos en Archivos › Descargas.': "Done! The photos are on your phone and the videos in Files › Downloads.",
+    'Toca el botón y elige «Guardar» para que queden en tus fotos.': 'Tap the button and choose "Save" to keep them in your photos.',
+    '¡Listo! Ya están en tu celular.': "Done! They're on your phone now.",
+    '¡Listo! Se descargó 1 archivo.': 'Done! 1 file downloaded.', '¡Listo! Se descargaron {n} archivos.': 'Done! {n} files downloaded.',
+    'No encontré esa foto en el álbum.': "I couldn't find that photo in the album.",
+    'Fotos y videos del equipo de Explore It, solo para los viajeros de esta salida. Dale ♥ a las que te gusten y se guardan en «Mías».': 'Photos and videos from the Explore It team, only for travelers on this trip. Tap ♥ on the ones you like and they are saved in "Mine".',
     // pasaporte primero y sin internet
     'Completa tus datos': 'Complete your details',
     'Te toma un minuto y en tu cumpleaños te llega un regalo de Explore It.': 'It takes a minute, and on your birthday you get a gift from Explore It.',
@@ -576,6 +603,12 @@
   var IMG_DRIVE = 'https://lh3.googleusercontent.com/d/';
   function urlImagen(id, ancho) { return IMG_DRIVE + encodeURIComponent(id) + '=w' + ancho; }
   function urlVideo(id) { return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview'; }
+  /** Archivo completo para descargar: la foto en su tamaño original (las HEIC llegan como JPG) o el video tal cual. */
+  function urlBajar(it) {
+    return it.tipo === 'video'
+      ? 'https://drive.usercontent.google.com/download?id=' + encodeURIComponent(it.id) + '&export=download&confirm=t'
+      : IMG_DRIVE + encodeURIComponent(it.id) + '=s0';
+  }
   var MAX_VIDEO = 1024 * 1024 * 1024;
 
   var relojAviso = null;
@@ -738,9 +771,18 @@
   var cola = [];             // archivos subiendo (siguen aunque se cierre la hoja)
   var subiendo = false;
   var peli = { reloj: null, i: 0 };
+  var sel = { activo: false, ids: [] };                  // modo «Seleccionar»
+  var indice = { album: {}, pos: {}, favs: {}, mias: {} };
+  var CORAZON = 'M12 20.5s-7.6-4.6-9.4-9.2C1.4 8 3.6 4.8 7 4.8c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.2 4.4 6.5-1.8 4.6-9.4 9.2-9.4 9.2z';
+  var BAJAR = 'M12 4v11|M7 10l5 5 5-5|M5 20h14';
+  var OJO = 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z|M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 1 0 0-5.6z';
+  var VISTO = 'M5 12.5l4.2 4.2L19 7';
+  function corazon(lleno, color, tam) { var s = svg(CORAZON, color, tam); s.setAttribute('stroke-width', '2'); if (lleno) s.setAttribute('fill', color); return s; }
+  function rellenar(boton, icono, texto) { vaciar(boton); boton.appendChild(icono); boton.appendChild(el('span', { texto: texto })); }
 
   function abrirRecuerdo(s) {
     rec = { sello: s, datos: memoria[s.clave] || null, tab: 'album' };
+    sel.activo = false; sel.ids = []; mostrar('recBarraSel', false); mostrar('recAcciones', false);
     var img = $('recSello'); img.src = s.img; img.alt = t('Sello {nombre}', { nombre: s.nombre }); img.style.transform = 'rotate(' + giro(s.clave) + 'deg)';
     $('recN').textContent = t('SELLO'); $('recNombre').textContent = s.nombre; $('recFecha').textContent = s.fisico ? t('Del pasaporte físico') : fechaBonita(s.fecha);
     $('recCargando').textContent = t('Abriendo tus recuerdos…');
@@ -749,6 +791,7 @@
     if (rec.datos) { rec.tab = rec.datos.album.length ? 'album' : 'mias'; pintarRecuerdo(); }
     else { pararPelicula(); mostrar('recPelicula', false); vaciar($('recGrid')); $('recNota').textContent = ''; mostrar('recCargando', true); }
     llamar('recuerdos', token, s.clave).then(function (r) {
+      r.favs = r.favs || [];
       memoria[s.clave] = r;
       if (!rec || rec.sello !== s) return;
       var primeraVez = !rec.datos;
@@ -761,6 +804,7 @@
   }
   function cerrarRecuerdo() {
     pararPelicula(); mostrar('hojaRecuerdo', false); rec = null; document.body.classList.remove('quieto');
+    sel.activo = false; sel.ids = []; mostrar('recBarraSel', false);
   }
   $('recCerrar').addEventListener('click', cerrarRecuerdo);
   $('hojaRecuerdo').addEventListener('click', function (e) { if (e.target === $('hojaRecuerdo')) cerrarRecuerdo(); });
@@ -824,8 +868,8 @@
   deslizarParaCerrar($('hojaRecuerdo'), $('hojaRecuerdo').querySelector('.hoja-recuerdo'),
     [$('hojaRecuerdo').querySelector('.agarre'), $('hojaRecuerdo').querySelector('.rec-cabeza')],
     $('hojaRecuerdo').querySelector('.rec-contenido'), cerrarRecuerdo);
-  $('recTabAlbum').addEventListener('click', function () { if (rec && rec.datos) { rec.tab = 'album'; pintarRecuerdo(); } });
-  $('recTabMias').addEventListener('click', function () { if (rec && rec.datos) { rec.tab = 'mias'; pintarRecuerdo(); } });
+  $('recTabAlbum').addEventListener('click', function () { if (rec && rec.datos) { rec.tab = 'album'; sel.activo = false; sel.ids = []; pintarRecuerdo(); } });
+  $('recTabMias').addEventListener('click', function () { if (rec && rec.datos) { rec.tab = 'mias'; sel.activo = false; sel.ids = []; pintarRecuerdo(); } });
 
   function pendientesDe(clave) { return cola.filter(function (u) { return u.clave === clave && u.estado !== 'listo'; }); }
 
@@ -836,15 +880,27 @@
     var ultima = r.visitas[r.visitas.length - 1] || {};
     $('recFecha').textContent = (r.visitas.length ? fechaBonita(ultima.fecha) : t('Del pasaporte físico')) + (ultima.guia ? t(' · Guía: {g}', { g: ultima.guia }) : '') +
       (r.visitas.length > 1 ? t(' · {n} visitas', { n: r.visitas.length }) : '');
+    pintarPelicula(); pintarGrid();
+  }
+  function pintarPestanas() {
+    var r = rec.datos;
     $('recTabAlbum').textContent = t('Del viaje · {n}', { n: r.album.length });
-    $('recTabMias').textContent = t('Mías · {n}', { n: r.mias.length });
+    $('recTabMias').textContent = t('Mías · {n}', { n: r.mias.length + (r.favs || []).length });
     $('recTabAlbum').classList.toggle('activo', rec.tab === 'album');
     $('recTabMias').classList.toggle('activo', rec.tab === 'mias');
-    pintarPelicula(); pintarGrid();
+  }
+  function indexar() {
+    indice = { album: {}, pos: {}, favs: {}, mias: {} };
+    var r = rec && rec.datos;
+    if (!r) return;
+    r.album.forEach(function (x, k) { indice.album[x.id] = x; indice.pos[x.id] = k + 1; });
+    (r.favs || []).forEach(function (x) { indice.favs[x.id] = 1; });
+    r.mias.forEach(function (x) { indice.mias[x.id] = x; });
   }
 
   function mosaico(item, lista, i, esMia) {
-    var b = el('button', { clase: 'mosaico', attrs: { type: 'button', 'aria-label': t(item.tipo === 'video' ? 'Ver video' : 'Ver foto') } });
+    var b = el('button', { clase: 'mosaico' + (sel.ids.indexOf(item.id) >= 0 ? ' elegido' : ''),
+      attrs: { type: 'button', 'data-id': item.id, 'aria-label': t(item.tipo === 'video' ? 'Ver video' : 'Ver foto') } });
     var src = item.local || (item.tipo === 'video' ? urlImagen(item.id, 360) : urlImagen(item.id, 360));
     if (src) {
       var img = el('img', { attrs: { src: src, alt: '', loading: 'lazy' } });
@@ -852,7 +908,9 @@
       b.appendChild(img);
     } else b.classList.add('sin-mini');
     if (item.tipo === 'video') b.appendChild(el('span', { clase: 'icono-video' }, [svg('M8 5.5v13l11-6.5z', '#FFFFFF', 12)]));
-    b.addEventListener('click', function () { abrirVisor(lista, i, esMia); });
+    if (indice.favs[item.id]) b.appendChild(el('span', { clase: 'corazon' }, [corazon(true, '#FFFFFF', 13)]));
+    b.appendChild(el('span', { clase: 'marca' }, [svg(VISTO, '#FFFFFF', 14)]));
+    b.addEventListener('click', function () { if (sel.activo) alternarSel(item.id); else abrirVisor(lista, i, esMia); });
     return b;
   }
 
@@ -886,18 +944,31 @@
   function pintarGrid() {
     var grid = $('recGrid'); vaciar(grid);
     var r = rec.datos, nota = $('recNota');
+    r.favs = r.favs || [];
+    indexar(); pintarPestanas();
+    if (sel.activo && rec.tab === 'album' && !r.album.length) sel.activo = false;
+    grid.classList.toggle('seleccionando', sel.activo);
+    mostrar('recAcciones', rec.tab === 'album' ? r.album.length > 0 : r.mias.length + r.favs.length > 0);
+    pintarBarraSel();
     nota.className = 'rec-nota';
     if (rec.tab === 'album') {
       r.album.forEach(function (it, i) { grid.appendChild(mosaico(it, r.album, i, false)); });
       nota.textContent = t(r.album.length
-        ? 'Fotos y videos del equipo de Explore It, solo para los viajeros de esta salida.'
+        ? 'Fotos y videos del equipo de Explore It, solo para los viajeros de esta salida. Dale ♥ a las que te gusten y se guardan en «Mías».'
         : 'Cuando Explore It suba las fotos y videos de esta salida, van a aparecer aquí.');
       return;
     }
-    var subir = el('button', { clase: 'subir', attrs: { type: 'button' } }, [svg('M12 5v14|M5 12h14', '#5018D8', 22), el('span', { texto: t('Subir') })]);
-    subir.addEventListener('click', function () { $('archivoRecuerdos').click(); });
-    grid.appendChild(subir);
-    pendientesDe(rec.sello.clave).forEach(function (u) { grid.appendChild(mosaicoSubiendo(u)); });
+    if (r.favs.length) {
+      grid.appendChild(el('p', { clase: 'rec-seccion', texto: t('Tus favoritas · {n}', { n: r.favs.length }) }));
+      r.favs.forEach(function (it, i) { grid.appendChild(mosaico(it, r.favs, i, false)); });
+      if (!sel.activo || r.mias.length) grid.appendChild(el('p', { clase: 'rec-seccion', texto: t('Subidas por ti') }));
+    }
+    if (!sel.activo) {
+      var subir = el('button', { clase: 'subir', attrs: { type: 'button' } }, [svg('M12 5v14|M5 12h14', '#5018D8', 22), el('span', { texto: t('Subir') })]);
+      subir.addEventListener('click', function () { $('archivoRecuerdos').click(); });
+      grid.appendChild(subir);
+      pendientesDe(rec.sello.clave).forEach(function (u) { grid.appendChild(mosaicoSubiendo(u)); });
+    }
     var mias = r.mias.slice().reverse();
     mias.forEach(function (it, i) { grid.appendChild(mosaico(it, mias, i, true)); });
     if (pendientesDe(rec.sello.clave).some(function (u) { return u.estado !== 'error'; })) {
@@ -906,6 +977,185 @@
     } else {
       nota.textContent = t('Sube tus fotos y videos de este viaje. Se guardan en Explore It y solo se ven desde tu pasaporte.');
     }
+  }
+
+  /* ---------- seleccionar varias: ver, ♥ y descargar ---------- */
+  function buscarItem(id) { return indice.album[id] || indice.mias[id] || null; }
+  function elegidos() { return sel.ids.map(buscarItem).filter(Boolean); }
+  function alternarSel(id) {
+    var k = sel.ids.indexOf(id);
+    if (k >= 0) sel.ids.splice(k, 1); else sel.ids.push(id);
+    Array.prototype.forEach.call($('recGrid').querySelectorAll('[data-id="' + id + '"]'), function (b) { b.classList.toggle('elegido', k < 0); });
+    pintarBarraSel();
+  }
+  function empezarSeleccion() { sel.activo = true; sel.ids = []; pintarGrid(); }
+  function terminarSeleccion() { sel.activo = false; sel.ids = []; if (rec && rec.datos) pintarGrid(); else mostrar('recBarraSel', false); }
+  function pintarBarraSel() {
+    mostrar('recBarraSel', sel.activo);
+    $('recSeleccionar').textContent = t(sel.activo ? 'Cancelar' : 'Seleccionar');
+    $('recSelTexto').textContent = !sel.activo ? '' : (sel.ids.length ? tn(sel.ids.length, '1 elegida', '{n} elegidas') : t('Toca las fotos y videos que quieras'));
+    if (!sel.activo) return;
+    var items = elegidos(), favables = items.filter(function (x) { return indice.album[x.id]; });
+    var quitar = favables.length > 0 && favables.every(function (x) { return indice.favs[x.id]; });
+    $('selVer').disabled = !items.length; $('selBajar').disabled = !items.length; $('selFav').disabled = !favables.length;
+    rellenar($('selVer'), svg(OJO, '#24105E', 17), t('Ver'));
+    rellenar($('selFav'), corazon(quitar, '#24105E', 16), t(quitar ? 'Quitar' : 'Favoritas'));
+    rellenar($('selBajar'), svg(BAJAR, '#FFFFFF', 17), t('Descargar'));
+  }
+  $('recSeleccionar').addEventListener('click', function () { if (!rec || !rec.datos) return; if (sel.activo) terminarSeleccion(); else empezarSeleccion(); });
+  $('selVer').addEventListener('click', function () { var items = elegidos(); if (items.length) abrirVisor(items, 0, false); });
+  $('selFav').addEventListener('click', function () {
+    var items = elegidos().filter(function (x) { return indice.album[x.id]; });
+    if (!items.length) return;
+    cambiarFavs(items, !items.every(function (x) { return indice.favs[x.id]; }));
+  });
+  $('selBajar').addEventListener('click', function () { var items = elegidos(); if (items.length) descargar(items, true); });
+
+  /** ♥: la foto o video del álbum se guarda en «Mías» (en la hoja «Favoritos»; no se copia ni se borra nada del Drive). */
+  function cambiarFavs(items, poner) {
+    if (!rec || !rec.datos) return;
+    var r = rec.datos, clave = rec.sello.clave;
+    var ids = items.map(function (x) { return x.id; }).filter(function (id, k, l) { return l.indexOf(id) === k && indice.album[id] && !indice.favs[id] === poner; });
+    if (!ids.length) return;
+    var antes = r.favs.slice();
+    var poner_ = function (lista) {
+      r.favs = lista;
+      if (memoria[clave] && memoria[clave] !== r) memoria[clave].favs = lista;
+      if (rec && rec.datos === r) { pintarGrid(); if (!$('visor').classList.contains('oculto')) pintarBotonesVisor(); }
+    };
+    poner_(poner ? ids.slice().reverse().map(function (id) { return indice.album[id]; }).concat(r.favs)
+                 : r.favs.filter(function (x) { return ids.indexOf(x.id) < 0; }));
+    aviso(poner ? tn(ids.length, 'Guardada en «Mías» ♥', '{n} guardadas en «Mías» ♥') : tn(ids.length, 'Quitada de «Mías»', '{n} quitadas de «Mías»'));
+    var lotes = [];
+    for (var k = 0; k < ids.length; k += 35) lotes.push(ids.slice(k, k + 35));
+    lotes.reduce(function (p, l) { return p.then(function () { return llamar('favorito', token, clave, l, poner); }); }, Promise.resolve())
+      .catch(function (e) { poner_(antes); aviso(e.message, 5000); });
+  }
+
+  /*
+   * ---------- descargar ----------
+   * Fotos: se bajan desde la página (en el iPhone salen con «Compartir › Guardar» y quedan en Fotos; en lo demás, a Descargas).
+   * Videos: Google no deja que una página los baje por dentro (responde 403), así que se abre la descarga directa, uno por toque
+   * (en el iPhone quedan en Archivos › Descargas; en Android y en la compu, en Descargas).
+   */
+  var bajada = null;
+  function esIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
+  function tipoArchivo(blob) { return /^image\//.test(blob.type) ? blob.type : 'image/jpeg'; }
+  function nombreArchivo(it, tipo) {
+    var n = indice.pos[it.id] ? ('000' + indice.pos[it.id]).slice(-4) : 'mia-' + String(it.id).slice(-6);
+    return 'ExploreIt-' + (rec ? rec.sello.clave : 'recuerdo') + '-' + n + '.' + (tipo === 'image/png' ? 'png' : 'jpg');
+  }
+  function guardarArchivo(blob, nombre) {
+    var url = URL.createObjectURL(blob), a = el('a', { attrs: { href: url, download: nombre } });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+  function bajarVideo(it) {
+    var a = el('a', { attrs: { href: urlBajar(it), rel: 'noopener noreferrer' } });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function descargar(items, desdeSeleccion) {
+    if (!items.length || bajada) return;
+    var fotos = items.filter(function (x) { return x.tipo !== 'video'; }), videos = items.filter(function (x) { return x.tipo === 'video'; });
+    if (!fotos.length && videos.length === 1) {               // un solo video: directo, con este mismo toque
+      bajarVideo(videos[0]);
+      aviso(t(esIOS() ? 'Tu video se está descargando: queda en Archivos › Descargas.' : 'Tu video se está descargando.'), 5000);
+      return;
+    }
+    var compartir = esIOS() && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function';
+    bajada = { items: fotos, i: 0, hechos: 0, fallidos: 0, lote: [], mb: 0, compartir: compartir, seleccion: !!desdeSeleccion,
+               videos: videos, vi: 0, fase: 'fotos' };
+    mostrar('bajGuardar', false); mostrar('bajando', true);
+    siguienteBajada();
+  }
+  function pintarBajada(titulo, texto, avance) {
+    $('bajTitulo').textContent = titulo;
+    $('bajTexto').textContent = texto;
+    $('bajBarra').style.width = Math.round(Math.max(0, Math.min(1, avance)) * 100) + '%';
+  }
+  function siguienteBajada() {
+    var b = bajada;
+    if (!b) return;
+    if (b.i >= b.items.length) {
+      if (b.lote.length) pedirGuardar();
+      else if (b.vi < b.videos.length) pedirVideo();
+      else terminarBajada();
+      return;
+    }
+    var it = b.items[b.i];
+    if (b.compartir && b.lote.length && (b.lote.length >= 20 || b.mb + 5 > 300)) { pedirGuardar(); return; }
+    pintarBajada(tn(b.items.length, 'Descargando 1 foto…', 'Descargando {n} fotos…'), t('{i} de {n}', { i: b.i + 1, n: b.items.length }), b.i / b.items.length);
+    fetch(urlBajar(it), { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+      .then(function (blob) {
+        if (bajada !== b) return;
+        if (!/^image\//.test(blob.type) || !blob.size) throw new Error('no es la foto');
+        var tipo = tipoArchivo(blob), nombre = nombreArchivo(it, tipo);
+        if (b.compartir) { b.lote.push(new File([blob], nombre, { type: tipo })); b.mb += blob.size / 1048576; }
+        else guardarArchivo(blob, nombre);
+        b.hechos++;
+      })
+      .catch(function () { if (bajada === b) b.fallidos++; })
+      .then(function () { if (bajada !== b) return; b.i++; siguienteBajada(); });
+  }
+  function pedirGuardar() {
+    var b = bajada;
+    if (!navigator.canShare({ files: b.lote })) {        // iPhone viejo: se descargan una por una
+      b.lote.forEach(function (f) { guardarArchivo(f, f.name); });
+      b.lote = []; b.mb = 0; b.compartir = false; siguienteBajada(); return;
+    }
+    var quedan = b.items.length - b.i;
+    b.fase = 'guardar';
+    pintarBajada(t('Listo para guardar'), t('Toca el botón y elige «Guardar» para que queden en tus fotos.') +
+      (quedan > 0 ? tn(quedan, ' Luego sigue 1 foto más.', ' Luego siguen {n} fotos más.') : '') +
+      (b.videos.length ? tn(b.videos.length, ' Después, el video.', ' Después, los {n} videos.') : ''), b.i / Math.max(1, b.items.length));
+    $('bajGuardar').textContent = tn(b.lote.length, 'Guardar 1 foto en tu celular', 'Guardar {n} fotos en tu celular');
+    mostrar('bajGuardar', true);
+  }
+  function pedirVideo() {
+    var b = bajada, it = b.videos[b.vi];
+    b.fase = 'video';
+    if (!esIOS()) {                                       // compu y Android: van todos solos, uno tras otro
+      bajarVideo(it); b.vi++; b.hechos++;
+      pintarBajada(tn(b.videos.length, 'Descargando 1 video…', 'Descargando {n} videos…'), t('{i} de {n}', { i: b.vi, n: b.videos.length }), b.vi / b.videos.length);
+      setTimeout(function () { if (bajada === b) siguienteBajada(); }, 1200);
+      return;
+    }
+    pintarBajada(tn(b.videos.length - b.vi, 'Falta 1 video', 'Faltan {n} videos'),
+      t('Los videos se descargan uno por uno y quedan en Archivos › Descargas. Desde ahí: Compartir › Guardar video.'), b.vi / b.videos.length);
+    $('bajGuardar').textContent = t('Descargar video {i} de {n} · {mb} MB', { i: b.vi + 1, n: b.videos.length, mb: it.mb || '?' });
+    mostrar('bajGuardar', true);
+  }
+  $('bajGuardar').addEventListener('click', function () {
+    var b = bajada, boton = this;
+    if (!b) return;
+    if (b.fase === 'video') {
+      bajarVideo(b.videos[b.vi]); b.vi++; b.hechos++;
+      mostrar('bajGuardar', false);
+      setTimeout(function () { if (bajada === b) siguienteBajada(); }, 900);
+      return;
+    }
+    if (!b.lote.length) return;
+    boton.disabled = true;
+    navigator.share({ files: b.lote }).then(function () {
+      if (bajada !== b) return;
+      b.lote = []; b.mb = 0; mostrar('bajGuardar', false); siguienteBajada();
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;          // cerró el menú sin guardar: puede volver a tocar
+      if (bajada !== b) return;
+      b.lote.forEach(function (f) { guardarArchivo(f, f.name); });
+      b.lote = []; b.mb = 0; mostrar('bajGuardar', false); siguienteBajada();
+    }).finally(function () { boton.disabled = false; });
+  });
+  $('bajCancelar').addEventListener('click', function () { bajada = null; mostrar('bajando', false); });
+  function terminarBajada() {
+    var b = bajada;
+    bajada = null; mostrar('bajando', false);
+    if (!b) return;
+    if (b.fallidos) aviso(tn(b.fallidos, 'No se pudo descargar 1 foto. Intenta otra vez.', 'No se pudieron descargar {n} fotos. Intenta otra vez.'), 5000);
+    else if (b.compartir && b.items.length) aviso(t(b.videos.length ? '¡Listo! Las fotos ya están en tu celular y los videos en Archivos › Descargas.' : '¡Listo! Ya están en tu celular.'), 5000);
+    else aviso(tn(b.hechos, '¡Listo! Se descargó 1 archivo.', '¡Listo! Se descargaron {n} archivos.'));
+    if (b.seleccion && !b.fallidos && sel.activo) terminarSeleccion();
   }
 
   $('archivoRecuerdos').addEventListener('change', function () {
@@ -920,7 +1170,7 @@
                   clave: clave, avance: 0, estado: 'espera', local: esVideo ? '' : URL.createObjectURL(f) });
     });
     if (grandes) aviso(tn(grandes, 'Un video pesa más de 1 GB: recórtalo y vuelve a subirlo.', '{n} videos pesan más de 1 GB: recórtalos y vuelve a subirlos.'), 5000);
-    rec.tab = 'mias'; pintarRecuerdo(); procesarCola();
+    rec.tab = 'mias'; sel.activo = false; sel.ids = []; pintarRecuerdo(); procesarCola();
   });
 
   function actualizarSubida(u) {
@@ -1020,7 +1270,22 @@
     $('visorCuenta').textContent = t('{i} de {n}', { i: visor.i + 1, n: visor.lista.length });
     $('visorBorrar').classList.toggle('oculto-suave', !visor.mias);
     mostrar('visorAnt', visor.i > 0); mostrar('visorSig', visor.i < visor.lista.length - 1);
+    pintarBotonesVisor();
   }
+  /** ♥ (solo fotos y videos del álbum), Descargar y, si está seleccionando, Elegir. Sin volver a cargar la foto o el video. */
+  function pintarBotonesVisor() {
+    var it = visor.lista[visor.i];
+    if (!it) return;
+    var delAlbum = !!(rec && indice.album[it.id]), fav = !!indice.favs[it.id], elegida = sel.ids.indexOf(it.id) >= 0;
+    mostrar('visorFav', delAlbum);
+    if (delAlbum) { rellenar($('visorFav'), corazon(fav, fav ? '#24105E' : '#FFFFFF', 16), t('Favorita')); $('visorFav').classList.toggle('activo', fav); }
+    rellenar($('visorBajar'), svg(BAJAR, '#FFFFFF', 16), t('Descargar'));
+    mostrar('visorElegir', sel.activo);
+    if (sel.activo) { rellenar($('visorElegir'), svg(VISTO, elegida ? '#24105E' : '#FFFFFF', 16), t(elegida ? 'Elegida' : 'Elegir')); $('visorElegir').classList.toggle('activo', elegida); }
+  }
+  $('visorFav').addEventListener('click', function () { var it = visor.lista[visor.i]; if (it && rec) cambiarFavs([it], !indice.favs[it.id]); });
+  $('visorBajar').addEventListener('click', function () { var it = visor.lista[visor.i]; if (it) descargar([it], false); });
+  $('visorElegir').addEventListener('click', function () { var it = visor.lista[visor.i]; if (it && sel.activo) { alternarSel(it.id); pintarBotonesVisor(); } });
   function moverVisor(d) { var n = visor.i + d; if (n >= 0 && n < visor.lista.length) { visor.i = n; pintarVisor(); } }
   $('visorCerrar').addEventListener('click', cerrarVisor);
   $('visorAnt').addEventListener('click', function () { moverVisor(-1); });
@@ -1303,7 +1568,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 23;
+  var VERSION = 24;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
