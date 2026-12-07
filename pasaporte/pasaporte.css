@@ -242,10 +242,13 @@ body.quieto { overflow: hidden; }
 .visor-flecha { position: absolute; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .14); display: flex; align-items: center; justify-content: center; }
 .visor-flecha.izq { left: 10px; } .visor-flecha.der { right: 10px; }
 
-.aviso-flotante { position: fixed; left: 16px; right: 16px; top: calc(14px + env(safe-area-inset-top)); max-width: 528px; margin: 0 auto; z-index: 50; background: #1C1240; color: #fff; border-radius: 16px; padding: 12px 14px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); animation: aparecer .3s ease-out both; }
+.aviso-flotante { position: fixed; left: 16px; right: 16px; top: calc(14px + env(safe-area-inset-top)); max-width: 528px; margin: 0 auto; z-index: 50; background: #1C1240; color: #fff; border-radius: 16px; padding: 12px 14px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); animation: aparecer .3s ease-out both; pointer-events: none; }
+/* Con el álbum o el visor abiertos, el aviso sale abajo para no tapar la ✕ (y nunca bloquea un toque) */
+.aviso-flotante.abajo { top: auto; bottom: calc(86px + env(safe-area-inset-bottom)); animation-name: aparecer-abajo; }
 
 @keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes aparecer { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes aparecer-abajo { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* Pase de Wallet */
 .boton-wallet { border: 0; border-radius: 14px; background: #000; color: #fff; min-height: 50px; padding: 0 16px; width: 100%;

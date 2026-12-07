@@ -619,7 +619,9 @@
 
   var relojAviso = null;
   function aviso(texto, ms) {
-    var a = $('aviso'); a.textContent = texto; mostrar('aviso', true);
+    var a = $('aviso'); a.textContent = texto;
+    a.classList.toggle('abajo', !$('visor').classList.contains('oculto') || !$('hojaRecuerdo').classList.contains('oculto'));
+    mostrar('aviso', false); void a.offsetWidth; mostrar('aviso', true);   // reinicia la animación si ya estaba a la vista
     clearTimeout(relojAviso); relojAviso = setTimeout(function () { mostrar('aviso', false); }, ms || 3500);
   }
 
@@ -1642,7 +1644,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 25;
+  var VERSION = 26;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
