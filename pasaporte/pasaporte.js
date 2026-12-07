@@ -223,7 +223,20 @@
     'Del viaje': 'From the trip', 'Mías': 'Mine',
     'Del viaje · {n}': 'From the trip · {n}', 'Mías · {n}': 'Mine · {n}',
     'Ver el recuerdo': 'Play the memory', 'Pausar el recuerdo': 'Pause the memory',
-    'RECUERDO': 'MEMORY',
+    'RECUERDO': 'MEMORY', 'TU RECUERDO': 'YOUR MEMORY',
+    'Descargar video': 'Download video',
+    'Dale ♥ a tus favoritas y aquí se arma tu propio recuerdo.': 'Tap ♥ on your favorites and your own memory video builds itself here.',
+    'Tu navegador no puede armar el video. Prueba con Safari o Chrome actualizados.': "Your browser can't make the video. Try an up-to-date Safari or Chrome.",
+    'No se pudo armar el video. Intenta otra vez.': "We couldn't make the video. Please try again.",
+    'Armando tu video…': 'Making your video…', 'Tu video está listo': 'Your video is ready',
+    'Toca el botón y elige «Guardar video» para que quede en tus fotos.': 'Tap the button and choose "Save Video" to keep it in your photos.',
+    'Déjalo en esta pantalla hasta que termine · {a} de {b} s': 'Stay on this screen until it finishes · {a} of {b} s',
+    '¡Listo! Se descargó tu video.': 'Done! Your video was downloaded.',
+    'Del equipo de Explore It · {n}': 'From the Explore It team · {n}', 'Del grupo · {n}': 'From the group · {n}',
+    'Subida por ti': 'Uploaded by you', 'Subida por {nombre}': 'Uploaded by {nombre}', 'alguien del grupo': 'someone in the group',
+    'Fotos y videos del equipo de Explore It y de los que fueron contigo, solo para los viajeros de esta salida. Dale ♥ a las que te gusten y se guardan en «Mías».': 'Photos and videos from the Explore It team and from the people who traveled with you, only for travelers on this trip. Tap ♥ on the ones you like and they are saved in "Mine".',
+    'Esto lo subieron los que fueron contigo. Cuando Explore It suba las fotos y videos de esta salida, también van a aparecer aquí.': 'These were uploaded by the people who traveled with you. When Explore It uploads the photos and videos from this trip, they will show up here too.',
+    'Sube tus fotos y videos de este viaje. También los verán los que fueron contigo, en «Del viaje».': 'Upload your photos and videos from this trip. The people who traveled with you will see them too, in "From the trip".',
     'Ver video': 'View video', 'Ver foto': 'View photo',
     'No se subió': 'Not uploaded', ' Toca para reintentar.': ' Tap to retry.',
     'En cola': 'Queued', 'Preparando…': 'Preparing…',
@@ -778,9 +791,8 @@
   var memoria = {};          // recuerdos ya cargados, por sello
   var cola = [];             // archivos subiendo (siguen aunque se cierre la hoja)
   var subiendo = false;
-  var peli = { reloj: null, i: 0 };
   var sel = { activo: false, ids: [] };                  // modo «Seleccionar»
-  var indice = { album: {}, pos: {}, favs: {}, mias: {} };
+  var indice = { album: {}, pos: {}, favs: {}, mias: {}, grupo: {} };
   var CORAZON = 'M12 20.5s-7.6-4.6-9.4-9.2C1.4 8 3.6 4.8 7 4.8c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.2 4.4 6.5-1.8 4.6-9.4 9.2-9.4 9.2z';
   var BAJAR = 'M12 4v11|M7 10l5 5 5-5|M5 20h14';
   var OJO = 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z|M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 1 0 0-5.6z';
@@ -796,15 +808,15 @@
     $('recCargando').textContent = t('Abriendo tus recuerdos…');
     mostrar('hojaRecuerdo', true); document.body.classList.add('quieto');
     $('hojaRecuerdo').querySelector('.rec-contenido').scrollTop = 0;
-    if (rec.datos) { rec.tab = rec.datos.album.length ? 'album' : 'mias'; pintarRecuerdo(); }
+    if (rec.datos) { rec.tab = delViaje(rec.datos).length ? 'album' : 'mias'; pintarRecuerdo(); }
     else { pararPelicula(); mostrar('recPelicula', false); vaciar($('recGrid')); $('recNota').textContent = ''; mostrar('recCargando', true); }
     llamar('recuerdos', token, s.clave).then(function (r) {
-      r.favs = r.favs || [];
+      r.favs = r.favs || []; r.grupo = r.grupo || [];
       memoria[s.clave] = r;
       if (!rec || rec.sello !== s) return;
       var primeraVez = !rec.datos;
       rec.datos = r;
-      if (primeraVez) rec.tab = r.album.length ? 'album' : 'mias';
+      if (primeraVez) rec.tab = delViaje(r).length ? 'album' : 'mias';
       pintarRecuerdo();
     }).catch(function (e) {
       if (rec && rec.sello === s && !rec.datos) $('recCargando').textContent = e.message;
@@ -888,20 +900,24 @@
     var ultima = r.visitas[r.visitas.length - 1] || {};
     $('recFecha').textContent = (r.visitas.length ? fechaBonita(ultima.fecha) : t('Del pasaporte físico')) + (ultima.guia ? t(' · Guía: {g}', { g: ultima.guia }) : '') +
       (r.visitas.length > 1 ? t(' · {n} visitas', { n: r.visitas.length }) : '');
-    pintarPelicula(); pintarGrid();
+    pintarGrid();
   }
+  /** «Del viaje»: lo del equipo de Explore It y, después, lo que subieron los que fueron en la misma salida. */
+  function delViaje(r) { return r.album.concat(r.grupo || []); }
   function pintarPestanas() {
     var r = rec.datos;
-    $('recTabAlbum').textContent = t('Del viaje · {n}', { n: r.album.length });
+    $('recTabAlbum').textContent = t('Del viaje · {n}', { n: delViaje(r).length });
     $('recTabMias').textContent = t('Mías · {n}', { n: r.mias.length + (r.favs || []).length });
     $('recTabAlbum').classList.toggle('activo', rec.tab === 'album');
     $('recTabMias').classList.toggle('activo', rec.tab === 'mias');
   }
   function indexar() {
-    indice = { album: {}, pos: {}, favs: {}, mias: {} };
+    indice = { album: {}, pos: {}, favs: {}, mias: {}, grupo: {} };
     var r = rec && rec.datos;
     if (!r) return;
     r.album.forEach(function (x, k) { indice.album[x.id] = x; indice.pos[x.id] = k + 1; });
+    // Lo del grupo también se puede guardar con ♥ (menos lo que subió uno mismo, que ya está en «Mías»)
+    (r.grupo || []).forEach(function (x) { indice.grupo[x.id] = x; if (!x.yo) indice.album[x.id] = x; });
     (r.favs || []).forEach(function (x) { indice.favs[x.id] = 1; });
     r.mias.forEach(function (x) { indice.mias[x.id] = x; });
   }
@@ -952,18 +968,25 @@
   function pintarGrid() {
     var grid = $('recGrid'); vaciar(grid);
     var r = rec.datos, nota = $('recNota');
-    r.favs = r.favs || [];
-    indexar(); pintarPestanas();
-    if (sel.activo && rec.tab === 'album' && !r.album.length) sel.activo = false;
+    r.favs = r.favs || []; r.grupo = r.grupo || [];
+    var todo = delViaje(r);
+    indexar(); pintarPestanas(); pintarPelicula();
+    if (sel.activo && rec.tab === 'album' && !todo.length) sel.activo = false;
     grid.classList.toggle('seleccionando', sel.activo);
-    mostrar('recAcciones', rec.tab === 'album' ? r.album.length > 0 : r.mias.length + r.favs.length > 0);
+    mostrar('recAcciones', rec.tab === 'album' ? todo.length > 0 : r.mias.length + r.favs.length > 0);
     pintarBarraSel();
     nota.className = 'rec-nota';
     if (rec.tab === 'album') {
-      r.album.forEach(function (it, i) { grid.appendChild(mosaico(it, r.album, i, false)); });
+      if (r.album.length && r.grupo.length) grid.appendChild(el('p', { clase: 'rec-seccion', texto: t('Del equipo de Explore It · {n}', { n: r.album.length }) }));
+      todo.forEach(function (it, i) {
+        if (i === r.album.length) grid.appendChild(el('p', { clase: 'rec-seccion', texto: t('Del grupo · {n}', { n: r.grupo.length }) }));
+        grid.appendChild(mosaico(it, todo, i, false));
+      });
       nota.textContent = t(r.album.length
-        ? 'Fotos y videos del equipo de Explore It, solo para los viajeros de esta salida. Dale ♥ a las que te gusten y se guardan en «Mías».'
-        : 'Cuando Explore It suba las fotos y videos de esta salida, van a aparecer aquí.');
+        ? (r.grupo.length ? 'Fotos y videos del equipo de Explore It y de los que fueron contigo, solo para los viajeros de esta salida. Dale ♥ a las que te gusten y se guardan en «Mías».'
+                          : 'Fotos y videos del equipo de Explore It, solo para los viajeros de esta salida. Dale ♥ a las que te gusten y se guardan en «Mías».')
+        : (r.grupo.length ? 'Esto lo subieron los que fueron contigo. Cuando Explore It suba las fotos y videos de esta salida, también van a aparecer aquí.'
+                          : 'Cuando Explore It suba las fotos y videos de esta salida, van a aparecer aquí.'));
       return;
     }
     if (r.favs.length) {
@@ -983,12 +1006,14 @@
       nota.className = 'rec-nota importante';
       nota.textContent = t('Subiendo… no cierres esta página hasta que termine.');
     } else {
-      nota.textContent = t('Sube tus fotos y videos de este viaje. Se guardan en Explore It y solo se ven desde tu pasaporte.');
+      // Desde el 7 dic 2026 lo que suben lo ven también los que fueron en la misma salida (lo del pasaporte físico, no: no hay salida)
+      nota.textContent = t(r.visitas.length ? 'Sube tus fotos y videos de este viaje. También los verán los que fueron contigo, en «Del viaje».'
+                                            : 'Sube tus fotos y videos de este viaje. Se guardan en Explore It y solo se ven desde tu pasaporte.');
     }
   }
 
   /* ---------- seleccionar varias: ver, ♥ y descargar ---------- */
-  function buscarItem(id) { return indice.album[id] || indice.mias[id] || null; }
+  function buscarItem(id) { return indice.album[id] || indice.mias[id] || indice.grupo[id] || null; }
   function elegidos() { return sel.ids.map(buscarItem).filter(Boolean); }
   function alternarSel(id) {
     var k = sel.ids.indexOf(id);
@@ -1064,7 +1089,7 @@
     return /^image\//.test(blob.type) ? blob.type : 'image/jpeg';
   }
   function nombreArchivo(it, tipo) {
-    var n = indice.pos[it.id] ? ('000' + indice.pos[it.id]).slice(-4) : 'mia-' + String(it.id).slice(-6);
+    var n = indice.pos[it.id] ? ('000' + indice.pos[it.id]).slice(-4) : (indice.grupo[it.id] && !indice.grupo[it.id].yo ? 'grupo-' : 'mia-') + String(it.id).slice(-6);
     var ext = esVideoItem(it) ? (tipo === 'video/quicktime' ? 'mov' : (it.ext && it.ext !== 'mov' ? it.ext : 'mp4')) : (tipo === 'image/png' ? 'png' : 'jpg');
     return 'ExploreIt-' + (rec ? rec.sello.clave : 'recuerdo') + '-' + n + '.' + ext;
   }
@@ -1221,7 +1246,11 @@
       b.lote = []; b.mb = 0; mostrar('bajGuardar', false); siguienteBajada();
     }).finally(function () { boton.disabled = false; });
   });
-  $('bajCancelar').addEventListener('click', function () { bajada = null; mostrar('bajando', false); });
+  $('bajCancelar').addEventListener('click', function () {
+    var b = bajada;
+    bajada = null; mostrar('bajando', false);
+    if (b && b.alCancelar) b.alCancelar();
+  });
   function terminarBajada() {
     var b = bajada;
     bajada = null; mostrar('bajando', false);
@@ -1288,47 +1317,362 @@
     }
   });
 
-  /* «Recuerdo»: diapositivas con zoom suave y fundido, como los recuerdos del iPhone */
-  function fotosDelRecuerdo() {
-    var r = rec.datos;
-    return r.album.concat(r.mias).filter(function (x) { return x.tipo === 'foto'; }).slice(0, 14);
+  /*
+   * ---------- «Recuerdo»: un video armado con fotos y videos del viaje ----------
+   * Del viaje: hasta 14 fotos y videos repartidos por todo el álbum (y lo que subió el grupo), en orden.
+   * Mías: sus ♥ y lo que subió. Fotos con zoom suave y videos sin sonido (hasta 6 s), con fundido entre uno y otro.
+   * Se dibuja en un canvas. «Descargar video» graba lo mismo en vertical (720×1280), con el título y el logo, sin música.
+   */
+  var PELI = { FOTO: 3.2, VIDEO: 6, FUNDIDO: 0.8, ESPERA: 6, CIERRE: 2.6, TITULO: 3, MAX_ALBUM: 14, MAX_MIAS: 20 };
+  var MUSICA_RECUERDO = '';   // música con licencia para cuando se ve en el pasaporte (p. ej. 'musica/recuerdo.mp3'); vacío = sin música
+  function espaciados(lista, n) {
+    if (lista.length <= n) return lista.slice();
+    var out = [];
+    for (var k = 0; k < n; k++) out.push(lista[Math.floor((k + 0.5) * lista.length / n)]);
+    return out;
   }
+  /** En el orden del álbum y empezando con una foto, que es la portada. */
+  function enOrden(elegidos, base) {
+    var pos = {};
+    base.forEach(function (x, k) { if (pos[x.id] === undefined) pos[x.id] = k; });
+    var l = elegidos.slice().sort(function (a, b) { return pos[a.id] - pos[b.id]; });
+    for (var k = 0; k < l.length; k++) if (l[k].tipo !== 'video') { if (k) l.unshift(l.splice(k, 1)[0]); break; }
+    return l;
+  }
+  function itemsPelicula() {
+    var r = rec.datos, vistos = {};
+    if (rec.tab === 'mias') {
+      var propias = (r.favs || []).concat(r.mias.slice().reverse()).filter(function (x) {
+        if (vistos[x.id]) return false;
+        vistos[x.id] = 1;
+        return x.tipo !== 'video' || !(Number(x.mb) > 300);
+      });
+      return enOrden(espaciados(propias, PELI.MAX_MIAS), propias);
+    }
+    var todo = r.album.concat(r.grupo || []);
+    var fotos = todo.filter(function (x) { return x.tipo !== 'video'; });
+    // Videos: sin los clips de las Live Photos (pesan menos de 4 MB) ni los muy pesados
+    var videos = todo.filter(function (x) { return x.tipo === 'video' && Number(x.mb) >= 4 && Number(x.mb) <= 80; });
+    var nv = Math.min(videos.length, Math.round(PELI.MAX_ALBUM * 0.3)), nf = Math.min(fotos.length, PELI.MAX_ALBUM - nv);
+    return enOrden(espaciados(fotos, nf).concat(espaciados(videos, nv)), todo);
+  }
+  function mesDelRecuerdo() {
+    var r = rec.datos, ultima = r.visitas[r.visitas.length - 1] || {}, p = partes(String(ultima.fecha || '').split(' al ')[0]);
+    return p ? (LANG === 'en' ? MESES_EN : MESES_ES_LARGOS)[p.m - 1] + ' ' + p.a : '';
+  }
+
+  /**
+   * El motor: dibuja la lista en el canvas, uno tras otro con fundido. Los <video> van en una cajita escondida de la página
+   * (el iPhone no avanza un video que no está en la página). op: { repetir, titulos: {etiqueta, titulo, mes}, cierre, alAvanzar, alTerminar }
+   */
+  function crearMotor(items, lienzo, op) {
+    var ctx = lienzo.getContext('2d'), caja = $('peliCaja');
+    var m = { medios: [], i: 0, inicio: 0, primero: 0, raf: 0, vivo: false, vuelta: 0, cierre: 0, logo: null };
+    if (op.cierre) { m.logo = new Image(); m.logo.src = 'logo.png'; }
+    function medio(k) {
+      if (k < 0 || k >= items.length) return null;
+      if (m.medios[k]) return m.medios[k];
+      var it = items[k], x = { it: it, k: k, listo: false, falla: false, dur: it.tipo === 'video' ? PELI.VIDEO : PELI.FOTO, desde: performance.now() };
+      if (it.tipo === 'video') {
+        var v = document.createElement('video');
+        v.muted = true; v.defaultMuted = true; v.playsInline = true;
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+        v.crossOrigin = 'anonymous'; v.preload = 'auto';
+        v.addEventListener('loadeddata', function () {
+          x.listo = true;
+          if (isFinite(v.duration) && v.duration > 0.6) x.dur = Math.min(PELI.VIDEO, v.duration - 0.15);
+        });
+        v.addEventListener('error', function () { x.falla = true; });
+        // El iPhone no carga un video hasta que se le da play: se le da play mudo y se pausa apenas arranca, hasta su turno
+        v.addEventListener('playing', function () { if (!x.enUso) v.pause(); });
+        v.src = urlVideoApi(it);
+        caja.appendChild(v);
+        x.el = v;
+        var p0 = v.play(); if (p0 && p0.catch) p0.catch(function () { /* sin autoplay: se espera a loadeddata */ });
+      } else {
+        var im = new Image();
+        im.crossOrigin = 'anonymous';               // lh3 responde con ACAO *: así el canvas se puede grabar
+        im.onload = function () { x.listo = true; };
+        im.onerror = function () { x.falla = true; };
+        im.src = it.local || urlImagen(it.id, lienzo.width > 900 || lienzo.height > 900 ? 1600 : 1080);
+        x.el = im;
+      }
+      m.medios[k] = x;
+      return x;
+    }
+    function soltar(k) {
+      var x = m.medios[k];
+      if (!x) return;
+      if (x.el.tagName === 'VIDEO') { x.el.pause(); x.el.removeAttribute('src'); try { x.el.load(); } catch (e) { /* nada */ } x.el.remove(); }
+      m.medios[k] = null;
+    }
+    function arrancar(x) {
+      if (x.el.tagName !== 'VIDEO') return;
+      x.enUso = true;
+      try { if (x.el.currentTime > 0.05) x.el.currentTime = 0; } catch (e) { /* nada */ }
+      var p = x.el.play(); if (p && p.catch) p.catch(function () { /* sin autoplay: se ve el primer cuadro */ });
+    }
+    function siguiente(k) {
+      for (var j = k + 1; j < items.length; j++) if (!(m.medios[j] && m.medios[j].falla)) return j;
+      if (!op.repetir) return -1;
+      for (j = 0; j <= k; j++) if (!(m.medios[j] && m.medios[j].falla)) return j;
+      return -1;
+    }
+    function dibujar(x, alfa, avance) {
+      var el = x.el, w = lienzo.width, h = lienzo.height;
+      var ew = el.videoWidth || el.naturalWidth, eh = el.videoHeight || el.naturalHeight;
+      if (!ew || !eh) return;
+      var foto = x.it.tipo !== 'video', k = x.k;
+      var zoom = foto ? (k % 2 ? 1.16 - 0.12 * avance : 1.04 + 0.12 * avance) : 1 + 0.04 * avance;
+      var esc = Math.max(w / ew, h / eh) * zoom, dw = ew * esc, dh = eh * esc;
+      var holgura = (dw - w) / 2, direccion = (k % 3) - 1;
+      var dx = (w - dw) / 2 + direccion * holgura * 0.8 * (avance - 0.5) * 2 * (foto ? 1 : 0);
+      ctx.globalAlpha = alfa;
+      ctx.drawImage(el, dx, (h - dh) / 2, dw, dh);
+      ctx.globalAlpha = 1;
+    }
+    function texto(s, x, y, tam, peso, color, espacio) {
+      ctx.font = peso + ' ' + tam + 'px Poppins, system-ui, sans-serif';
+      ctx.fillStyle = color;
+      if (espacio && 'letterSpacing' in ctx) ctx.letterSpacing = espacio + 'px';
+      ctx.fillText(s, x, y);
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    }
+    function dibujarTitulos(alfa) {
+      var w = lienzo.width, h = lienzo.height, T = op.titulos;
+      ctx.globalAlpha = alfa;
+      var g = ctx.createLinearGradient(0, h * 0.55, 0, h);
+      g.addColorStop(0, 'rgba(20, 10, 50, 0)'); g.addColorStop(1, 'rgba(20, 10, 50, .85)');
+      ctx.fillStyle = g; ctx.fillRect(0, h * 0.55, w, h * 0.45);
+      var x = w * 0.08, u = w / 720;
+      texto(T.etiqueta, x, h - 230 * u, 22 * u, 600, '#E4D9FF', 5 * u);
+      // El título, partido en 2 líneas si no cabe
+      ctx.font = '700 ' + Math.round(54 * u) + 'px Poppins, system-ui, sans-serif';
+      var palabras = T.titulo.split(' '), l1 = '', l2 = '';
+      palabras.forEach(function (p) { if (!l2 && ctx.measureText((l1 + ' ' + p).trim()).width <= w * 0.84) l1 = (l1 + ' ' + p).trim(); else l2 = (l2 + ' ' + p).trim(); });
+      texto(l1, x, h - (l2 ? 168 : 120) * u, Math.round(54 * u), 700, '#FFFFFF');
+      if (l2) texto(l2, x, h - 104 * u, Math.round(54 * u), 700, '#FFFFFF');
+      texto(T.mes, x, h - 60 * u, 26 * u, 500, '#E4D9FF');
+      ctx.globalAlpha = 1;
+    }
+    function dibujarCierre(alfa) {
+      var w = lienzo.width, h = lienzo.height;
+      ctx.globalAlpha = alfa;
+      var g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#24105E'); g.addColorStop(1, '#5018D8');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      if (m.logo && m.logo.naturalWidth) {
+        var lw = w * 0.5, lh = lw * m.logo.naturalHeight / m.logo.naturalWidth;
+        ctx.drawImage(m.logo, (w - lw) / 2, h * 0.42 - lh / 2, lw, lh);
+      }
+      ctx.textAlign = 'center';
+      texto('PASAPORTE EXPLORE IT', w / 2, h * 0.42 + w * 0.2, Math.round(w * 0.03), 600, '#E4D9FF', w * 0.006);
+      ctx.textAlign = 'left';
+      ctx.globalAlpha = 1;
+    }
+    function terminar() {
+      m.vivo = false; cancelAnimationFrame(m.raf);
+      if (op.alTerminar) op.alTerminar();
+    }
+    function cuadro() {
+      if (!m.vivo) return;
+      m.raf = requestAnimationFrame(cuadro);
+      var ahora = performance.now(), w = lienzo.width, h = lienzo.height;
+      if (m.cierre) {                                   // tarjeta final con el logo
+        var c = (ahora - m.cierre) / 1000;
+        dibujarCierre(Math.min(1, c / 0.6));
+        if (op.alAvanzar) op.alAvanzar(items.length - 1, items.length, 1, c / PELI.CIERRE);
+        if (c >= PELI.CIERRE) terminar();
+        return;
+      }
+      var x = medio(m.i);
+      if (!x) { terminar(); return; }
+      if (!m.inicio) {
+        if (x.falla || (!x.listo && ahora - x.desde > PELI.ESPERA * 1000)) {   // el primero no carga: el que sigue
+          x.falla = true; var s0 = siguiente(m.i);
+          if (s0 < 0 || s0 === m.i) { terminar(); return; }
+          m.i = s0; return;
+        }
+        if (!x.listo) return;
+        m.inicio = ahora; m.primero = m.i; arrancar(x);
+      }
+      var s1 = siguiente(m.i), s2 = s1 >= 0 ? siguiente(s1) : -1;   // los dos que siguen se van cargando
+      if (s1 >= 0 && s1 !== m.i) medio(s1);
+      if (s2 >= 0 && s2 !== m.i) medio(s2);
+      var tt = (ahora - m.inicio) / 1000, dur = x.dur;
+      ctx.fillStyle = '#1C1240'; ctx.fillRect(0, 0, w, h);
+      dibujar(x, 1, Math.min(1, tt / (dur + PELI.FUNDIDO)));
+      var sig = siguiente(m.i);
+      if (sig === m.i) {                                // uno solo, repitiéndose: vuelve a empezar
+        if (tt >= dur) {
+          m.inicio = ahora; m.vuelta++;
+          if (x.el.tagName === 'VIDEO') arrancar(x);
+        }
+      } else if (tt >= dur - PELI.FUNDIDO) {
+        if (sig < 0 || (sig <= m.i && !op.repetir)) {
+          if (tt >= dur) { if (op.cierre) m.cierre = ahora; else { terminar(); return; } }
+        } else {
+          var y = medio(sig);
+          if (y.falla || (!y.listo && tt > dur && ahora - y.desde > PELI.ESPERA * 1000)) y.falla = true;
+          else if (y.listo) {
+            if (!y.empezo) { y.empezo = ahora; arrancar(y); }
+            var a = Math.min(1, (ahora - y.empezo) / 1000 / PELI.FUNDIDO);
+            dibujar(y, a, Math.min(1, (ahora - y.empezo) / 1000 / (y.dur + PELI.FUNDIDO)));
+            if (a >= 1) {
+              var antes = m.i;
+              m.i = sig; m.inicio = y.empezo; y.empezo = 0;
+              if (sig <= antes) m.vuelta++;
+              if (items.length > 3 || x.it.tipo === 'video') soltar(antes);
+            }
+          }
+        }
+      }
+      if (op.titulos && m.vuelta === 0 && m.i === m.primero) dibujarTitulos(Math.max(0, Math.min(1, (PELI.TITULO - tt) / 0.6)));
+      if (!m.empezo) { m.empezo = true; if (op.alEmpezar) op.alEmpezar(); }
+      if (op.alAvanzar) op.alAvanzar(m.i, items.length, Math.min(1, tt / Math.max(0.1, dur)), 0);
+    }
+    return {
+      empezar: function () { m.vivo = true; m.raf = requestAnimationFrame(cuadro); },
+      parar: function () {
+        m.vivo = false; cancelAnimationFrame(m.raf);
+        for (var k = 0; k < m.medios.length; k++) soltar(k);
+      },
+      duracion: function () {
+        return items.reduce(function (s, it) { return s + (it.tipo === 'video' ? PELI.VIDEO : PELI.FOTO) - PELI.FUNDIDO; }, PELI.FUNDIDO) + (op.cierre ? PELI.CIERRE : 0);
+      }
+    };
+  }
+
+  var peli = { motor: null, clave: '', items: [], musica: null, barras: -1 };
   function pintarPelicula() {
+    if (!rec || !rec.datos) return;
+    var items = itemsPelicula(), mias = rec.tab === 'mias';
+    var clave = rec.tab + '|' + items.map(function (x) { return x.id; }).join(',');
+    if (peli.clave === clave) return;                   // ya está así (si se está viendo, sigue)
     pararPelicula();
-    var fotos = fotosDelRecuerdo(), cont = $('recDiapos');
+    peli.clave = clave; peli.items = items;
+    $('recPelicula').classList.toggle('vacia', !items.length);
+    var cont = $('recDiapos');
     vaciar(cont);
-    if (!fotos.length) { mostrar('recPelicula', false); return; }
-    mostrar('recPelicula', true);
-    var portada = el('img', { clase: 'inicio', attrs: { src: fotos[0].local || urlImagen(fotos[0].id, 1080), alt: '' } });
-    cont.appendChild(portada);
-    var ultima = rec.datos.visitas[rec.datos.visitas.length - 1] || {}, p = partes(String(ultima.fecha || '').split(' al ')[0]);
+    mostrar('recPelicula', items.length > 0 || mias);
+    $('recPelicula').classList.remove('corriendo');
+    $('recPelEtiqueta').textContent = t(mias ? 'TU RECUERDO' : 'RECUERDO');
     $('recPelTitulo').textContent = rec.datos.nombre;
-    $('recPelMes').textContent = p ? (LANG === 'en' ? MESES_EN : MESES_ES_LARGOS)[p.m - 1] + ' ' + p.a : '';
-    mostrar('recPlay', true); mostrar('recPausa', false);
+    $('recPelMes').textContent = mesDelRecuerdo();
+    mostrar('recPelVacia', !items.length);
+    mostrar('recPlay', items.length > 0); mostrar('recPausa', false); mostrar('recBarras', false);
+    mostrar('recBajarPeli', items.length > 1);
+    if (items.length) cont.appendChild(el('img', { clase: 'inicio', attrs: { src: items[0].local || urlImagen(items[0].id, 1080), alt: '', crossorigin: 'anonymous' } }));
   }
   function pararPelicula() {
-    clearInterval(peli.reloj); peli.reloj = null;
+    if (peli.motor) { peli.motor.parar(); peli.motor = null; }
+    if (peli.musica) peli.musica.pause();
+    peli.clave = '';
+  }
+  function pintarBarras(n) {
+    var b = $('recBarras'); vaciar(b); peli.barras = -1;
+    for (var k = 0; k < n; k++) b.appendChild(el('i', {}, [el('b')]));
+  }
+  function moverBarras(i, n, frac) {
+    var hijos = $('recBarras').children;
+    if (peli.barras !== i) {
+      for (var k = 0; k < hijos.length; k++) hijos[k].firstChild.style.width = k < i ? '100%' : '0';
+      peli.barras = i;
+    }
+    if (hijos[i]) hijos[i].firstChild.style.width = Math.round(frac * 100) + '%';
   }
   $('recPlay').addEventListener('click', function () {
-    var fotos = fotosDelRecuerdo(), cont = $('recDiapos');
-    vaciar(cont);
-    var imgs = fotos.map(function (f) { var im = el('img', { attrs: { src: f.local || urlImagen(f.id, 1080), alt: '' } }); cont.appendChild(im); return im; });
-    peli.i = 0;
-    var mostrarDiapo = function () {
-      imgs.forEach(function (im, k) { im.classList.toggle('activa', k === peli.i); });
-      if (imgs.length === 1) { imgs[0].classList.remove('activa'); void imgs[0].offsetWidth; imgs[0].classList.add('activa'); }
-      peli.i = (peli.i + 1) % imgs.length;
-    };
-    requestAnimationFrame(mostrarDiapo);
-    peli.reloj = setInterval(mostrarDiapo, 3400);
-    mostrar('recPlay', false); mostrar('recPausa', true);
+    if (!rec || !peli.items.length) return;
+    var clave = peli.clave;
+    pararPelicula(); peli.clave = clave;
+    var cont = $('recDiapos'), lienzo = document.createElement('canvas');
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    lienzo.width = Math.round(cont.clientWidth * dpr); lienzo.height = Math.round(cont.clientHeight * dpr);
+    cont.appendChild(lienzo);                           // encima de la portada: se ve apenas carga lo primero
+    pintarBarras(peli.items.length);
+    peli.motor = crearMotor(peli.items, lienzo, { repetir: true, alAvanzar: moverBarras });
+    peli.motor.empezar();
+    if (MUSICA_RECUERDO) {
+      peli.musica = peli.musica || new Audio(MUSICA_RECUERDO);
+      peli.musica.loop = true; peli.musica.currentTime = 0;
+      var p = peli.musica.play(); if (p && p.catch) p.catch(function () { /* sin música */ });
+    }
+    $('recPelicula').classList.add('corriendo');
+    mostrar('recPlay', false); mostrar('recPausa', true); mostrar('recBarras', true);
   });
-  $('recPausa').addEventListener('click', function () { pintarPelicula(); });
+  $('recPausa').addEventListener('click', function () { pararPelicula(); pintarPelicula(); });
+
+  /** «Descargar video»: graba el recuerdo en vertical (sin música) y lo guarda en el celular. */
+  $('recBajarPeli').addEventListener('click', function () {
+    if (!rec || !rec.datos || bajada || peli.items.length < 2) return;
+    var puede = typeof MediaRecorder === 'function' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
+    var tipo = !puede ? '' : ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+      .filter(function (x) { try { return MediaRecorder.isTypeSupported(x); } catch (e) { return false; } })[0];
+    if (!tipo) { aviso(t('Tu navegador no puede armar el video. Prueba con Safari o Chrome actualizados.'), 5000); return; }
+    pararPelicula(); pintarPelicula();
+    var items = peli.items, clave = rec.sello.clave, mias = rec.tab === 'mias';
+    var lienzo = el('canvas', { clase: 'vista' }); lienzo.width = 720; lienzo.height = 1280;
+    var caja = $('bajando').querySelector('.bajando-caja');
+    caja.insertBefore(lienzo, caja.firstChild);         // se ve chiquito mientras se arma (y así el iPhone lo graba bien)
+    var trozos = [], grab, motor, cancelado = false, ext = /mp4/.test(tipo) ? 'mp4' : 'webm';
+    var b = { items: [], i: 0, hechos: 0, fallidos: 0, lote: [], mb: 0, compartir: false, seleccion: false, videos: [], vi: 0, fase: 'grabando', enCelular: 0 };
+    var limpiar = function () { if (motor) motor.parar(); lienzo.remove(); };
+    b.alCancelar = function () { cancelado = true; try { if (grab && grab.state !== 'inactive') grab.stop(); } catch (e) { /* nada */ } limpiar(); };
+    bajada = b;
+    mostrar('bajGuardar', false); mostrar('bajando', true);
+    var total = 0, desde = 0;
+    var fallo = function () { limpiar(); if (bajada !== b) return; bajada = null; mostrar('bajando', false); aviso(t('No se pudo armar el video. Intenta otra vez.'), 5000); };
+    motor = crearMotor(items, lienzo, {
+      repetir: false, cierre: true,
+      titulos: { etiqueta: t(mias ? 'TU RECUERDO' : 'RECUERDO'), titulo: rec.datos.nombre, mes: mesDelRecuerdo() },
+      alEmpezar: function () {                          // se graba desde el primer cuadro con foto (sin negro al inicio)
+        if (bajada !== b) return;
+        desde = performance.now();
+        try { grab.start(1000); } catch (e) { fallo(); }
+      },
+      alAvanzar: function (i, n, frac, cierre) {
+        if (bajada !== b || !desde) return;
+        var s = (performance.now() - desde) / 1000;
+        var hecho = cierre ? Math.min(1, (total - PELI.CIERRE + cierre * PELI.CIERRE) / total) : Math.min(s, total - PELI.CIERRE) / total;
+        pintarBajada(t('Armando tu video…'), t('Déjalo en esta pantalla hasta que termine · {a} de {b} s', { a: Math.round(hecho * total), b: Math.round(total) }), hecho);
+      },
+      alTerminar: function () {
+        if (grab.state === 'inactive') { fallo(); return; }   // no se pudo ver ni una foto
+        try { grab.stop(); } catch (e) { fallo(); }
+      }
+    });
+    total = motor.duracion();
+    pintarBajada(t('Armando tu video…'), t('Déjalo en esta pantalla hasta que termine · {a} de {b} s', { a: 0, b: Math.round(total) }), 0);
+    try {
+      grab = new MediaRecorder(lienzo.captureStream(30), { mimeType: tipo, videoBitsPerSecond: 5000000 });
+    } catch (e) { bajada = null; limpiar(); mostrar('bajando', false); aviso(t('No se pudo armar el video. Intenta otra vez.'), 5000); return; }
+    grab.ondataavailable = function (e) { if (e.data && e.data.size) trozos.push(e.data); };
+    grab.onstop = function () {
+      limpiar();
+      if (cancelado || bajada !== b) return;
+      var blob = new Blob(trozos, { type: tipo.split(';')[0] });
+      if (blob.size < 50000) { bajada = null; mostrar('bajando', false); aviso(t('No se pudo armar el video. Intenta otra vez.'), 5000); return; }
+      var nombre = 'ExploreIt-' + clave + '-recuerdo.' + ext;
+      var compartir = esIOS() && typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+      var archivo = new File([blob], nombre, { type: blob.type });
+      if (compartir && navigator.canShare({ files: [archivo] })) {
+        b.compartir = true; b.lote = [archivo]; b.mb = blob.size / 1048576; b.hechos = 1;
+        pedirGuardar();
+        pintarBajada(t('Tu video está listo'), t('Toca el botón y elige «Guardar video» para que quede en tus fotos.'), 1);
+      } else {
+        guardarArchivo(blob, nombre);
+        bajada = null; mostrar('bajando', false);
+        aviso(t('¡Listo! Se descargó tu video.'), 5000);
+      }
+    };
+    motor.empezar();
+  });
 
   /* ---------- visor a pantalla completa ---------- */
   var visor = { lista: [], i: 0, mias: false, toque: null };
   function abrirVisor(lista, i, esMia) {
     visor.lista = lista; visor.i = i; visor.mias = esMia;
+    if (peli.motor) { pararPelicula(); pintarPelicula(); }   // el recuerdo no sigue corriendo detrás
     mostrar('visor', true); pintarVisor();
   }
   function cerrarVisor() { vaciar($('visorMedio')); mostrar('visor', false); }
@@ -1343,7 +1687,9 @@
       img.addEventListener('error', function () { if (it.local && img.src !== urlImagen(it.id, 2048)) img.src = urlImagen(it.id, 2048); });
       medio.appendChild(img);
     }
-    $('visorCuenta').textContent = t('{i} de {n}', { i: visor.i + 1, n: visor.lista.length });
+    var de = indice.grupo[it.id];
+    $('visorCuenta').textContent = t('{i} de {n}', { i: visor.i + 1, n: visor.lista.length }) +
+      (de ? ' · ' + (de.yo ? t('Subida por ti') : t('Subida por {nombre}', { nombre: de.por || t('alguien del grupo') })) : '');
     $('visorBorrar').classList.toggle('oculto-suave', !visor.mias);
     mostrar('visorAnt', visor.i > 0); mostrar('visorSig', visor.i < visor.lista.length - 1);
     pintarBotonesVisor();

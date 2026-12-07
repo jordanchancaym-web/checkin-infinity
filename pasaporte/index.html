@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.googleapis.com https://lh3.googleusercontent.com; frame-src https://drive.google.com; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.googleapis.com https://lh3.googleusercontent.com; media-src 'self' blob: https://www.googleapis.com; frame-src https://drive.google.com; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#4114B9">
@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="pasaporte.css?v=26">
+<link rel="stylesheet" href="pasaporte.css?v=27">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="pasaporte.js?v=26" defer></script>
+<script src="pasaporte.js?v=27" defer></script>
 </head>
 <body>
 <!-- Cargando / error -->
@@ -265,7 +265,12 @@
         <button id="recPausa" class="pausa oculto" type="button" aria-label="Pausar el recuerdo">
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="#FFFFFF"></path></svg>
         </button>
-        <div class="pelicula-titulo"><span data-t>RECUERDO</span><b id="recPelTitulo"></b><small id="recPelMes"></small></div>
+        <div id="recBarras" class="peli-barras oculto"></div>
+        <button id="recBajarPeli" class="peli-bajar oculto" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+          <span data-t>Descargar video</span>
+        </button>
+        <div class="pelicula-titulo"><span id="recPelEtiqueta">RECUERDO</span><b id="recPelTitulo"></b><small id="recPelMes"></small><em id="recPelVacia" class="oculto" data-t>Dale ♥ a tus favoritas y aquí se arma tu propio recuerdo.</em></div>
       </div>
       <div class="segmento" role="tablist">
         <button id="recTabAlbum" type="button" role="tab" class="activo">Del viaje</button>
@@ -311,6 +316,7 @@
 </div>
 
 <!-- Descarga de fotos y videos (en el iPhone se guardan con «Compartir › Guardar») -->
+<div id="peliCaja" class="peli-caja" aria-hidden="true"></div>
 <div id="bajando" class="bajando oculto" role="dialog" aria-label="Descarga">
   <div class="bajando-caja">
     <b id="bajTitulo"></b>
