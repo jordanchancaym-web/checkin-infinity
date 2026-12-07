@@ -179,27 +179,43 @@ body.quieto { overflow: hidden; }
 .diapos img.inicio { transition: none; }
 .pelicula-sombra { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(20, 10, 50, .05) 35%, rgba(20, 10, 50, .75) 100%); pointer-events: none; }
 .play { position: absolute; z-index: 2; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 62px; height: 62px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
-.pausa { position: absolute; z-index: 2; right: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; }
 .pelicula-titulo { position: absolute; z-index: 2; left: 16px; right: 16px; bottom: 14px; color: #fff; display: flex; flex-direction: column; pointer-events: none; }
 .pelicula-titulo span { font-size: 11px; letter-spacing: 3px; color: #E4D9FF; }
 .pelicula-titulo b { font-size: 18px; }
 .pelicula-titulo small { font-size: 12px; color: #E4D9FF; }
-/* Recuerdo en video (v27): se dibuja en un canvas; los <video> van en #peliCaja (fuera de la vista, pero «en pantalla» para el iPhone) */
-.diapos canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.peli-barras { position: absolute; z-index: 2; left: 12px; right: 56px; top: 12px; display: flex; gap: 3px; pointer-events: none; }
-.peli-barras i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .35); overflow: hidden; }
-.peli-barras b { display: block; height: 100%; width: 0; background: #FFFFFF; }
-.peli-bajar { position: absolute; z-index: 2; right: 12px; top: 12px; display: flex; align-items: center; gap: 6px; padding: 7px 12px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .45); color: #FFFFFF; font: 600 12px Poppins, system-ui, sans-serif; }
-.pelicula.corriendo .peli-bajar { display: none; }
-.pelicula-titulo, .pelicula-sombra { transition: opacity .8s; }
-.pelicula.corriendo .pelicula-titulo, .pelicula.corriendo .pelicula-sombra { opacity: 0; transition-delay: 2.6s; }
-.pelicula-titulo em { font-style: normal; font-size: 13px; line-height: 1.35; color: #FFFFFF; margin-top: 6px; }
-.pelicula.vacia { height: auto; background: linear-gradient(135deg, #24105E, #5018D8); }
+/* Recuerdo (v28): el recuadro abre el video editado (#cine); los <video> van en #peliCaja (fuera de la vista, pero «en pantalla» para el iPhone) */
+.pelicula { cursor: pointer; }
+.pelicula.vacia { cursor: default; height: auto; background: linear-gradient(135deg, #24105E, #5018D8); }
 .pelicula.vacia .pelicula-sombra { display: none; }
 .pelicula.vacia .pelicula-titulo { position: relative; left: auto; right: auto; bottom: auto; padding: 16px; }
+.pelicula-titulo em { font-style: normal; font-size: 13px; line-height: 1.35; color: #FFFFFF; margin-top: 6px; }
+.diapos img.inicio { animation: portada-viva 14s ease-in-out infinite alternate; }
+@keyframes portada-viva { from { transform: scale(1); } to { transform: scale(1.08) translateX(-1.5%); } }
+@media (prefers-reduced-motion: reduce) { .diapos img.inicio { animation: none; } }
+.peli-musica { position: absolute; z-index: 2; right: 12px; top: 12px; padding: 6px 11px; border-radius: 999px; background: rgba(0, 0, 0, .42); color: #FFFFFF; font-size: 12px; font-weight: 600; pointer-events: none; }
 .peli-caja { position: fixed; left: 0; top: 0; width: 4px; height: 4px; overflow: hidden; opacity: .01; pointer-events: none; z-index: -1; }
 .peli-caja video { width: 4px; height: 4px; }
-.bajando-caja canvas.vista { width: 108px; height: 192px; border-radius: 12px; align-self: center; background: #1C1240; }
+.cine { position: fixed; inset: 0; z-index: 42; background: #0E0826; display: flex; flex-direction: column; color: #FFFFFF; }
+.cine-arriba { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 14px 10px; }
+.cine-formato { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, .1); }
+.cine-formato button { border: 0; border-radius: 9px; padding: 8px 14px; font: 600 13px Poppins, system-ui, sans-serif; background: transparent; color: #FFFFFF; }
+.cine-formato button.activo { background: #FFFFFF; color: var(--morado-osc); }
+.cine-sonido .sin, .cine-sonido.mudo .con { display: none; }
+.cine-sonido.mudo .sin { display: block; }
+.cine-medio { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 14px; }
+.cine-medio canvas, .cine-medio video { display: block; border-radius: 14px; background: #1C1240; }
+.cine-medio video { object-fit: cover; }
+.cine-medio .play { top: 50%; cursor: pointer; }
+.cine-cargando { position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); margin: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; font-size: 14px; color: #E4D9FF; }
+.cine-cargando i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .2); border-top-color: #FFFFFF; animation: girar .9s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+.cine-barra { height: 3px; margin: 12px 14px 0; border-radius: 2px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+.cine-barra i { display: block; height: 100%; width: 0; background: #FFFFFF; }
+.cine-abajo { padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cine-abajo .boton { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 420px; }
+.cine-abajo .boton:disabled { background: rgba(255, 255, 255, .14); color: rgba(255, 255, 255, .7); box-shadow: none; }
+.cine-abajo .boton:disabled svg { opacity: .7; }
+.cine-abajo small { font-size: 12px; color: #CFC2F5; text-align: center; }
 
 .rec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .mosaico { position: relative; aspect-ratio: 1; border: 0; padding: 0; border-radius: 10px; overflow: hidden; background: #2A1F55; display: block; width: 100%; }

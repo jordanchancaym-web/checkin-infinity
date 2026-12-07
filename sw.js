@@ -1,7 +1,7 @@
 /* Check-in Explore It: guarda la página del guía en el celular para que abra aunque no haya señal.
  * Primero intenta la red (así siempre se ve la versión nueva) y, si no hay, usa lo guardado.
  * No toca el pasaporte (/pasaporte/) ni los pedidos al servidor (son POST). */
-var CACHE = 'checkin-guia-v1';
+var CACHE = 'checkin-guia-v2';
 var CDN = ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });

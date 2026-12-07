@@ -224,13 +224,14 @@
     'Del viaje · {n}': 'From the trip · {n}', 'Mías · {n}': 'Mine · {n}',
     'Ver el recuerdo': 'Play the memory', 'Pausar el recuerdo': 'Pause the memory',
     'RECUERDO': 'MEMORY', 'TU RECUERDO': 'YOUR MEMORY',
-    'Descargar video': 'Download video',
+    'Descargar video': 'Download video', 'Descargar video · al terminar': 'Download video · when it ends',
+    'Se descarga sin música, por derechos de autor.': 'It downloads without music, for copyright reasons.',
+    'Este navegador no puede guardar el video. Prueba con Safari o Chrome actualizados.': "This browser can't save the video. Try an up-to-date Safari or Chrome.",
+    'Preparando tu recuerdo… {a} de {b}': 'Preparing your memory… {a} of {b}',
+    'No se pudo cargar el recuerdo. Revisa tu señal e intenta otra vez.': "We couldn't load the memory. Check your connection and try again.",
+    'Ver otra vez': 'Watch again', 'Silenciar': 'Mute', 'Activar sonido': 'Unmute', '♫ Con música': '♫ With music',
+    'Vertical': 'Vertical', 'Horizontal': 'Horizontal', 'Recuerdo': 'Memory',
     'Dale ♥ a tus favoritas y aquí se arma tu propio recuerdo.': 'Tap ♥ on your favorites and your own memory video builds itself here.',
-    'Tu navegador no puede armar el video. Prueba con Safari o Chrome actualizados.': "Your browser can't make the video. Try an up-to-date Safari or Chrome.",
-    'No se pudo armar el video. Intenta otra vez.': "We couldn't make the video. Please try again.",
-    'Armando tu video…': 'Making your video…', 'Tu video está listo': 'Your video is ready',
-    'Toca el botón y elige «Guardar video» para que quede en tus fotos.': 'Tap the button and choose "Save Video" to keep it in your photos.',
-    'Déjalo en esta pantalla hasta que termine · {a} de {b} s': 'Stay on this screen until it finishes · {a} of {b} s',
     '¡Listo! Se descargó tu video.': 'Done! Your video was downloaded.',
     'Del equipo de Explore It · {n}': 'From the Explore It team · {n}', 'Del grupo · {n}': 'From the group · {n}',
     'Subida por ti': 'Uploaded by you', 'Subida por {nombre}': 'Uploaded by {nombre}', 'alguien del grupo': 'someone in the group',
@@ -633,7 +634,7 @@
   var relojAviso = null;
   function aviso(texto, ms) {
     var a = $('aviso'); a.textContent = texto;
-    a.classList.toggle('abajo', !$('visor').classList.contains('oculto') || !$('hojaRecuerdo').classList.contains('oculto'));
+    a.classList.toggle('abajo', !$('visor').classList.contains('oculto') || !$('hojaRecuerdo').classList.contains('oculto') || !$('cine').classList.contains('oculto'));
     mostrar('aviso', false); void a.offsetWidth; mostrar('aviso', true);   // reinicia la animación si ya estaba a la vista
     clearTimeout(relojAviso); relojAviso = setTimeout(function () { mostrar('aviso', false); }, ms || 3500);
   }
@@ -1089,6 +1090,7 @@
     return /^image\//.test(blob.type) ? blob.type : 'image/jpeg';
   }
   function nombreArchivo(it, tipo) {
+    if (it.nombre) return it.nombre;
     var n = indice.pos[it.id] ? ('000' + indice.pos[it.id]).slice(-4) : (indice.grupo[it.id] && !indice.grupo[it.id].yo ? 'grupo-' : 'mia-') + String(it.id).slice(-6);
     var ext = esVideoItem(it) ? (tipo === 'video/quicktime' ? 'mov' : (it.ext && it.ext !== 'mov' ? it.ext : 'mp4')) : (tipo === 'image/png' ? 'png' : 'jpg');
     return 'ExploreIt-' + (rec ? rec.sello.clave : 'recuerdo') + '-' + n + '.' + ext;
@@ -1318,361 +1320,638 @@
   });
 
   /*
-   * ---------- «Recuerdo»: un video armado con fotos y videos del viaje ----------
-   * Del viaje: hasta 14 fotos y videos repartidos por todo el álbum (y lo que subió el grupo), en orden.
-   * Mías: sus ♥ y lo que subió. Fotos con zoom suave y videos sin sonido (hasta 6 s), con fundido entre uno y otro.
-   * Se dibuja en un canvas. «Descargar video» graba lo mismo en vertical (720×1280), con el título y el logo, sin música.
+   * ---------- «Recuerdo»: un video editado al ritmo de la música (sin IA) ----------
+   * Al tocar el recuadro se abre encima (#cine). Se arma con fotos y videos del viaje, cortados en los pulsos de la canción:
+   * fotos con zoom suave, videos mudos recortados, el título al inicio y el logo al final, justo cuando termina la canción.
+   * Dura menos de 1 minuto. Vertical (720×1280) u horizontal (1280×720).
+   * Mientras se ve, se graba (sin música, por derechos de autor): al terminar se puede descargar.
+   * La música son los 60 s finales de «Show Me Love (with Tyla)», en el Drive de mktexploreit (no en el repo de GitHub).
    */
-  var PELI = { FOTO: 3.2, VIDEO: 6, FUNDIDO: 0.8, ESPERA: 6, CIERRE: 2.6, TITULO: 3, MAX_ALBUM: 14, MAX_MIAS: 20 };
-  var MUSICA_RECUERDO = '';   // música con licencia para cuando se ve en el pasaporte (p. ej. 'musica/recuerdo.mp3'); vacío = sin música
+  var MUSICA_RECUERDO = '19heU61AdFGwnQ61qZd2YOJK2c_82GErj';   // vacío = sin música
+  // Medido en ese recorte (107 BPM): el contenido termina en 54,173 s (último compás) y la canción en ~59,3 s.
+  // INTRO y MAX van en pulsos: 8 pulsos de título y hasta 88 de fotos y videos (~49 s) → como mucho ~59 s en total.
+  var RITMO = { PULSO: 60 / 106.99, FIN_CONTENIDO: 54.173, FIN: 59.4, INTRO: 8, MAX: 88 };
+  var MAX_FOTOS_CINE = 14, MAX_VIDEOS_CINE = 8, ESPERA_CINE = 20;   // ESPERA: segundos para cargar antes de empezar igual
+  function urlMusica() { return 'https://www.googleapis.com/drive/v3/files/' + MUSICA_RECUERDO + '?alt=media&key=' + CLAVE_DRIVE; }
+  function urlFotoCine(id) { return IMG_DRIVE + encodeURIComponent(id) + '=s1280'; }
+
   function espaciados(lista, n) {
     if (lista.length <= n) return lista.slice();
     var out = [];
     for (var k = 0; k < n; k++) out.push(lista[Math.floor((k + 0.5) * lista.length / n)]);
     return out;
   }
-  /** En el orden del álbum y empezando con una foto, que es la portada. */
-  function enOrden(elegidos, base) {
-    var pos = {};
-    base.forEach(function (x, k) { if (pos[x.id] === undefined) pos[x.id] = k; });
-    var l = elegidos.slice().sort(function (a, b) { return pos[a.id] - pos[b.id]; });
-    for (var k = 0; k < l.length; k++) if (l[k].tipo !== 'video') { if (k) l.unshift(l.splice(k, 1)[0]); break; }
-    return l;
-  }
-  function itemsPelicula() {
-    var r = rec.datos, vistos = {};
-    if (rec.tab === 'mias') {
-      var propias = (r.favs || []).concat(r.mias.slice().reverse()).filter(function (x) {
-        if (vistos[x.id]) return false;
-        vistos[x.id] = 1;
-        return x.tipo !== 'video' || !(Number(x.mb) > 300);
-      });
-      return enOrden(espaciados(propias, PELI.MAX_MIAS), propias);
-    }
-    var todo = r.album.concat(r.grupo || []);
-    var fotos = todo.filter(function (x) { return x.tipo !== 'video'; });
-    // Videos: sin los clips de las Live Photos (pesan menos de 4 MB) ni los muy pesados
-    var videos = todo.filter(function (x) { return x.tipo === 'video' && Number(x.mb) >= 4 && Number(x.mb) <= 80; });
-    var nv = Math.min(videos.length, Math.round(PELI.MAX_ALBUM * 0.3)), nf = Math.min(fotos.length, PELI.MAX_ALBUM - nv);
-    return enOrden(espaciados(fotos, nf).concat(espaciados(videos, nv)), todo);
+  /** Lo que entra al recuerdo: en «Del viaje», lo del equipo y del grupo; en «Mías», sus ♥ y lo que subió. */
+  function itemsCine() {
+    var r = rec.datos, vistos = {}, mias = rec.tab === 'mias';
+    var lista = (mias ? (r.favs || []).concat(r.mias.slice().reverse()) : delViaje(r)).filter(function (x) {
+      if (vistos[x.id]) return false;
+      vistos[x.id] = 1; return true;
+    });
+    var fotos = lista.filter(function (x) { return x.tipo !== 'video'; });
+    // Videos: sin los clips de las Live Photos (pesan menos de 4 MB; en «Mías» sí, si les dio ♥) ni los muy pesados
+    var videos = lista.filter(function (x) {
+      var mb = Number(x.mb) || 0;
+      return x.tipo === 'video' && mb <= (mias ? 150 : 80) && (mias || mb >= 4);
+    });
+    return { portada: fotos[0] || null, fotos: espaciados(fotos, MAX_FOTOS_CINE), videos: espaciados(videos, MAX_VIDEOS_CINE) };
   }
   function mesDelRecuerdo() {
     var r = rec.datos, ultima = r.visitas[r.visitas.length - 1] || {}, p = partes(String(ultima.fecha || '').split(' al ')[0]);
     return p ? (LANG === 'en' ? MESES_EN : MESES_ES_LARGOS)[p.m - 1] + ' ' + p.a : '';
   }
 
-  /**
-   * El motor: dibuja la lista en el canvas, uno tras otro con fundido. Los <video> van en una cajita escondida de la página
-   * (el iPhone no avanza un video que no está en la página). op: { repetir, titulos: {etiqueta, titulo, mes}, cierre, alAvanzar, alTerminar }
-   */
-  function crearMotor(items, lienzo, op) {
-    var ctx = lienzo.getContext('2d'), caja = $('peliCaja');
-    var m = { medios: [], i: 0, inicio: 0, primero: 0, raf: 0, vivo: false, vuelta: 0, cierre: 0, logo: null };
-    if (op.cierre) { m.logo = new Image(); m.logo.src = 'logo.png'; }
-    function medio(k) {
-      if (k < 0 || k >= items.length) return null;
-      if (m.medios[k]) return m.medios[k];
-      var it = items[k], x = { it: it, k: k, listo: false, falla: false, dur: it.tipo === 'video' ? PELI.VIDEO : PELI.FOTO, desde: performance.now() };
-      if (it.tipo === 'video') {
+  /* El recuadro de arriba (en la hoja del sello): la portada, el título y ▶. Al tocarlo se abre el video. */
+  var peli = { clave: '' };
+  function pintarPelicula() {
+    if (!rec || !rec.datos) return;
+    var s = itemsCine(), mias = rec.tab === 'mias', ed = editadoDelViaje(), hay = !!ed || s.fotos.length + s.videos.length > 0;
+    var clave = rec.tab + '|' + LANG + '|' + (ed ? 'ed|' : '') + s.fotos.concat(s.videos).map(function (x) { return x.id; }).join(',');
+    if (peli.clave === clave) return;
+    peli.clave = clave;
+    var cont = $('recDiapos');
+    vaciar(cont);
+    mostrar('recPelicula', hay || mias);
+    $('recPelicula').classList.toggle('vacia', !hay);
+    $('recPelicula').setAttribute('tabindex', hay ? '0' : '-1');
+    $('recPelEtiqueta').textContent = t(mias ? 'TU RECUERDO' : 'RECUERDO');
+    $('recPelTitulo').textContent = rec.datos.nombre;
+    $('recPelMes').textContent = mesDelRecuerdo();
+    mostrar('recPelVacia', !hay); mostrar('recPlay', hay); mostrar('recMusica', hay && !!MUSICA_RECUERDO);
+    var portada = s.portada || s.videos[0] || (ed ? { id: (ed.vertical || ed.horizontal).ver } : null);
+    if (portada) cont.appendChild(el('img', { clase: 'inicio', attrs: { src: portada.local || urlImagen(portada.id, 1080), alt: '' } }));
+  }
+  function pararPelicula() { peli.clave = ''; }
+  /** El video editado del viaje (Explore It lo sube a la carpeta «Recuerdo» del álbum): solo en «Del viaje». */
+  function editadoDelViaje() { return rec && rec.datos && rec.tab !== 'mias' && rec.datos.video ? rec.datos.video : null; }
+  function tocarPelicula() { if (rec && rec.datos && !$('recPelicula').classList.contains('vacia')) abrirCine(); }
+  $('recPelicula').addEventListener('click', tocarPelicula);
+  $('recPelicula').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocarPelicula(); } });
+
+  /* ---------- la música (Web Audio: el reloj del video es el de la canción, así los cortes caen en el pulso) ---------- */
+  var musica = { ctx: null, gain: null, buffer: null, cargando: null };
+  /** Dentro del toque: en el iPhone el audio solo queda habilitado si arranca con un toque. */
+  function desbloquearAudio() {
+    if (!MUSICA_RECUERDO) return;
+    try {
+      if (!musica.ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        musica.ctx = new AC();
+        musica.gain = musica.ctx.createGain(); musica.gain.connect(musica.ctx.destination);
+      }
+      // Que suene aunque el iPhone esté en silencio (como un video; Safari 16.4+)
+      if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) { /* nada */ } }
+      if (musica.ctx.state === 'suspended') musica.ctx.resume();
+      var b = musica.ctx.createBuffer(1, 1, 22050), s = musica.ctx.createBufferSource();
+      s.buffer = b; s.connect(musica.ctx.destination); s.start(0);
+    } catch (e) { musica.ctx = null; }
+  }
+  function cargarMusica() {
+    if (!MUSICA_RECUERDO || !musica.ctx) return Promise.resolve(null);
+    if (musica.buffer) return Promise.resolve(musica.buffer);
+    if (!musica.cargando) {
+      // Como los videos: la clave solo acepta pedidos que digan que vienen de la página
+      musica.cargando = fetch(urlMusica(), { credentials: 'omit', referrerPolicy: 'origin' })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+        .then(function (buf) {
+          return new Promise(function (ok, mal) { var p = musica.ctx.decodeAudioData(buf, ok, mal); if (p && p.then) p.then(ok, mal); });
+        })
+        .then(function (b) { musica.buffer = b; return b; })
+        .catch(function () { musica.cargando = null; return null; });   // sin música: el video sale igual
+    }
+    return musica.cargando;
+  }
+
+  /* ---------- el reproductor ---------- */
+  var cine = { abierto: false };
+  var lienzoCine = $('cineLienzo'), ctxCine = lienzoCine.getContext('2d');
+  var logoCine = new Image(); logoCine.src = 'logo.png';
+
+  function tipoGrabacion() {
+    if (typeof MediaRecorder !== 'function' || typeof lienzoCine.captureStream !== 'function') return '';
+    return ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+      .filter(function (x) { try { return MediaRecorder.isTypeSupported(x); } catch (e) { return false; } })[0] || '';
+  }
+
+  function abrirCine() {
+    var s = itemsCine(), ed = editadoDelViaje();
+    if (!ed && !s.fotos.length && !s.videos.length) return;
+    if (ed) { abrirEditado(ed); return; }          // el play, dentro del toque (así suena en el iPhone)
+    desbloquearAudio();
+    cerrarCine();
+    cine = { abierto: true, sesion: Date.now(), sel: s, medios: [], plan: null, vivo: false, pausado: false, terminado: false,
+             formato: window.innerWidth > window.innerHeight ? 'horizontal' : 'vertical', fuente: null, inicio: 0, t0: 0, tPausa: 0,
+             grab: null, trozos: [], videos: {}, tipo: tipoGrabacion(), clave: rec.sello.clave, mias: rec.tab === 'mias',
+             titulo: rec.datos.nombre, mes: mesDelRecuerdo() };
+    mostrar('cineLienzo', true); mostrar('cineVideo', false); mostrar('cineFormato', true);
+    $('cineSonido').classList.toggle('mudo', !!musica.gain && musica.gain.gain.value === 0);
+    pintarFormato();
+    mostrar('cine', true); mostrar('cinePlay', false); mostrar('cineCargando', true); mostrar('cineError', false);
+    mostrar('cineSonido', !!MUSICA_RECUERDO && !!musica.ctx);
+    $('cineAvance').style.width = '0';
+    ponerTamano();
+    ctxCine.fillStyle = '#0E0826'; ctxCine.fillRect(0, 0, lienzoCine.width, lienzoCine.height);
+    pintarBotonCine();
+    cargarCine();
+  }
+  function cerrarCine() {
+    if (!cine.abierto) return;
+    var c = cine;
+    c.abierto = false; c.vivo = false; cancelAnimationFrame(c.raf);
+    if (c.editado) { videoCine.pause(); videoCine.removeAttribute('src'); try { videoCine.load(); } catch (e) { /* nada */ } }
+    c.medios = c.medios || [];
+    pararSonido(c);
+    if (c.grab) { var g = c.grab; c.grab = null; try { if (g.state !== 'inactive') g.stop(); } catch (e) { /* nada */ } }
+    c.medios.forEach(function (m) {
+      if (m.tipo === 'video') { m.el.pause(); m.el.removeAttribute('src'); try { m.el.load(); } catch (e) { /* nada */ } m.el.remove(); }
+    });
+    mostrar('cine', false);
+  }
+  $('cineCerrar').addEventListener('click', cerrarCine);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cine.abierto) cerrarCine(); });
+
+  /** Carga todo antes de empezar (así los cortes caen en el pulso): fotos, videos y la música. */
+  function cargarCine() {
+    var c = cine, s = c.sel, todos = s.fotos.slice();
+    if (s.portada && todos.indexOf(s.portada) < 0) todos.unshift(s.portada);
+    todos = todos.concat(s.videos);
+    var total = todos.length + (MUSICA_RECUERDO && musica.ctx ? 1 : 0), hechos = 0, empezo = false;
+    var contar = function () {
+      if (c !== cine || empezo) return;
+      hechos++;
+      $('cineCargandoTexto').textContent = t('Preparando tu recuerdo… {a} de {b}', { a: Math.min(hechos, total), b: total });
+      if (hechos >= total) listo();
+    };
+    var listo = function () {
+      if (c !== cine || empezo || !c.abierto) return;
+      empezo = true;
+      var buenos = c.medios.filter(function (m) { return m.listo; });
+      if (!buenos.length) { mostrar('cineCargando', false); mostrar('cineError', true); return; }
+      c.buenos = buenos; c.planes = {};
+      c.plan = planDe(c.formato);
+      mostrar('cineCargando', false);
+      empezarCine();
+    };
+    $('cineCargandoTexto').textContent = t('Preparando tu recuerdo… {a} de {b}', { a: 0, b: total });
+    todos.forEach(function (it) {
+      var m = { it: it, tipo: it.tipo === 'video' ? 'video' : 'foto', listo: false, dur: 0 };
+      c.medios.push(m);
+      var fin = function (bien) { if (m.hecho) return; m.hecho = true; m.listo = bien; contar(); };
+      if (m.tipo === 'video') {
         var v = document.createElement('video');
         v.muted = true; v.defaultMuted = true; v.playsInline = true;
         v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
         v.crossOrigin = 'anonymous'; v.preload = 'auto';
-        v.addEventListener('loadeddata', function () {
-          x.listo = true;
-          if (isFinite(v.duration) && v.duration > 0.6) x.dur = Math.min(PELI.VIDEO, v.duration - 0.15);
-        });
-        v.addEventListener('error', function () { x.falla = true; });
-        // El iPhone no carga un video hasta que se le da play: se le da play mudo y se pausa apenas arranca, hasta su turno
-        v.addEventListener('playing', function () { if (!x.enUso) v.pause(); });
+        v.addEventListener('loadeddata', function () { m.dur = isFinite(v.duration) ? v.duration : 0; fin(m.dur > 1); });
+        v.addEventListener('error', function () { fin(false); });
+        // El iPhone no carga un video hasta que se le da play: play mudo y pausa apenas arranca, hasta su turno
+        v.addEventListener('playing', function () { if (!m.enUso) v.pause(); });
         v.src = urlVideoApi(it);
-        caja.appendChild(v);
-        x.el = v;
-        var p0 = v.play(); if (p0 && p0.catch) p0.catch(function () { /* sin autoplay: se espera a loadeddata */ });
+        $('peliCaja').appendChild(v);
+        m.el = v;
+        var p = v.play(); if (p && p.catch) p.catch(function () { /* sin autoplay: se espera a loadeddata */ });
       } else {
         var im = new Image();
-        im.crossOrigin = 'anonymous';               // lh3 responde con ACAO *: así el canvas se puede grabar
-        im.onload = function () { x.listo = true; };
-        im.onerror = function () { x.falla = true; };
-        im.src = it.local || urlImagen(it.id, lienzo.width > 900 || lienzo.height > 900 ? 1600 : 1080);
-        x.el = im;
-      }
-      m.medios[k] = x;
-      return x;
-    }
-    function soltar(k) {
-      var x = m.medios[k];
-      if (!x) return;
-      if (x.el.tagName === 'VIDEO') { x.el.pause(); x.el.removeAttribute('src'); try { x.el.load(); } catch (e) { /* nada */ } x.el.remove(); }
-      m.medios[k] = null;
-    }
-    function arrancar(x) {
-      if (x.el.tagName !== 'VIDEO') return;
-      x.enUso = true;
-      try { if (x.el.currentTime > 0.05) x.el.currentTime = 0; } catch (e) { /* nada */ }
-      var p = x.el.play(); if (p && p.catch) p.catch(function () { /* sin autoplay: se ve el primer cuadro */ });
-    }
-    function siguiente(k) {
-      for (var j = k + 1; j < items.length; j++) if (!(m.medios[j] && m.medios[j].falla)) return j;
-      if (!op.repetir) return -1;
-      for (j = 0; j <= k; j++) if (!(m.medios[j] && m.medios[j].falla)) return j;
-      return -1;
-    }
-    function dibujar(x, alfa, avance) {
-      var el = x.el, w = lienzo.width, h = lienzo.height;
-      var ew = el.videoWidth || el.naturalWidth, eh = el.videoHeight || el.naturalHeight;
-      if (!ew || !eh) return;
-      var foto = x.it.tipo !== 'video', k = x.k;
-      var zoom = foto ? (k % 2 ? 1.16 - 0.12 * avance : 1.04 + 0.12 * avance) : 1 + 0.04 * avance;
-      var esc = Math.max(w / ew, h / eh) * zoom, dw = ew * esc, dh = eh * esc;
-      var holgura = (dw - w) / 2, direccion = (k % 3) - 1;
-      var dx = (w - dw) / 2 + direccion * holgura * 0.8 * (avance - 0.5) * 2 * (foto ? 1 : 0);
-      ctx.globalAlpha = alfa;
-      ctx.drawImage(el, dx, (h - dh) / 2, dw, dh);
-      ctx.globalAlpha = 1;
-    }
-    function texto(s, x, y, tam, peso, color, espacio) {
-      ctx.font = peso + ' ' + tam + 'px Poppins, system-ui, sans-serif';
-      ctx.fillStyle = color;
-      if (espacio && 'letterSpacing' in ctx) ctx.letterSpacing = espacio + 'px';
-      ctx.fillText(s, x, y);
-      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-    }
-    function dibujarTitulos(alfa) {
-      var w = lienzo.width, h = lienzo.height, T = op.titulos;
-      ctx.globalAlpha = alfa;
-      var g = ctx.createLinearGradient(0, h * 0.55, 0, h);
-      g.addColorStop(0, 'rgba(20, 10, 50, 0)'); g.addColorStop(1, 'rgba(20, 10, 50, .85)');
-      ctx.fillStyle = g; ctx.fillRect(0, h * 0.55, w, h * 0.45);
-      var x = w * 0.08, u = w / 720;
-      texto(T.etiqueta, x, h - 230 * u, 22 * u, 600, '#E4D9FF', 5 * u);
-      // El título, partido en 2 líneas si no cabe
-      ctx.font = '700 ' + Math.round(54 * u) + 'px Poppins, system-ui, sans-serif';
-      var palabras = T.titulo.split(' '), l1 = '', l2 = '';
-      palabras.forEach(function (p) { if (!l2 && ctx.measureText((l1 + ' ' + p).trim()).width <= w * 0.84) l1 = (l1 + ' ' + p).trim(); else l2 = (l2 + ' ' + p).trim(); });
-      texto(l1, x, h - (l2 ? 168 : 120) * u, Math.round(54 * u), 700, '#FFFFFF');
-      if (l2) texto(l2, x, h - 104 * u, Math.round(54 * u), 700, '#FFFFFF');
-      texto(T.mes, x, h - 60 * u, 26 * u, 500, '#E4D9FF');
-      ctx.globalAlpha = 1;
-    }
-    function dibujarCierre(alfa) {
-      var w = lienzo.width, h = lienzo.height;
-      ctx.globalAlpha = alfa;
-      var g = ctx.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, '#24105E'); g.addColorStop(1, '#5018D8');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      if (m.logo && m.logo.naturalWidth) {
-        var lw = w * 0.5, lh = lw * m.logo.naturalHeight / m.logo.naturalWidth;
-        ctx.drawImage(m.logo, (w - lw) / 2, h * 0.42 - lh / 2, lw, lh);
-      }
-      ctx.textAlign = 'center';
-      texto('PASAPORTE EXPLORE IT', w / 2, h * 0.42 + w * 0.2, Math.round(w * 0.03), 600, '#E4D9FF', w * 0.006);
-      ctx.textAlign = 'left';
-      ctx.globalAlpha = 1;
-    }
-    function terminar() {
-      m.vivo = false; cancelAnimationFrame(m.raf);
-      if (op.alTerminar) op.alTerminar();
-    }
-    function cuadro() {
-      if (!m.vivo) return;
-      m.raf = requestAnimationFrame(cuadro);
-      var ahora = performance.now(), w = lienzo.width, h = lienzo.height;
-      if (m.cierre) {                                   // tarjeta final con el logo
-        var c = (ahora - m.cierre) / 1000;
-        dibujarCierre(Math.min(1, c / 0.6));
-        if (op.alAvanzar) op.alAvanzar(items.length - 1, items.length, 1, c / PELI.CIERRE);
-        if (c >= PELI.CIERRE) terminar();
-        return;
-      }
-      var x = medio(m.i);
-      if (!x) { terminar(); return; }
-      if (!m.inicio) {
-        if (x.falla || (!x.listo && ahora - x.desde > PELI.ESPERA * 1000)) {   // el primero no carga: el que sigue
-          x.falla = true; var s0 = siguiente(m.i);
-          if (s0 < 0 || s0 === m.i) { terminar(); return; }
-          m.i = s0; return;
-        }
-        if (!x.listo) return;
-        m.inicio = ahora; m.primero = m.i; arrancar(x);
-      }
-      var s1 = siguiente(m.i), s2 = s1 >= 0 ? siguiente(s1) : -1;   // los dos que siguen se van cargando
-      if (s1 >= 0 && s1 !== m.i) medio(s1);
-      if (s2 >= 0 && s2 !== m.i) medio(s2);
-      var tt = (ahora - m.inicio) / 1000, dur = x.dur;
-      ctx.fillStyle = '#1C1240'; ctx.fillRect(0, 0, w, h);
-      dibujar(x, 1, Math.min(1, tt / (dur + PELI.FUNDIDO)));
-      var sig = siguiente(m.i);
-      if (sig === m.i) {                                // uno solo, repitiéndose: vuelve a empezar
-        if (tt >= dur) {
-          m.inicio = ahora; m.vuelta++;
-          if (x.el.tagName === 'VIDEO') arrancar(x);
-        }
-      } else if (tt >= dur - PELI.FUNDIDO) {
-        if (sig < 0 || (sig <= m.i && !op.repetir)) {
-          if (tt >= dur) { if (op.cierre) m.cierre = ahora; else { terminar(); return; } }
-        } else {
-          var y = medio(sig);
-          if (y.falla || (!y.listo && tt > dur && ahora - y.desde > PELI.ESPERA * 1000)) y.falla = true;
-          else if (y.listo) {
-            if (!y.empezo) { y.empezo = ahora; arrancar(y); }
-            var a = Math.min(1, (ahora - y.empezo) / 1000 / PELI.FUNDIDO);
-            dibujar(y, a, Math.min(1, (ahora - y.empezo) / 1000 / (y.dur + PELI.FUNDIDO)));
-            if (a >= 1) {
-              var antes = m.i;
-              m.i = sig; m.inicio = y.empezo; y.empezo = 0;
-              if (sig <= antes) m.vuelta++;
-              if (items.length > 3 || x.it.tipo === 'video') soltar(antes);
-            }
-          }
-        }
-      }
-      if (op.titulos && m.vuelta === 0 && m.i === m.primero) dibujarTitulos(Math.max(0, Math.min(1, (PELI.TITULO - tt) / 0.6)));
-      if (!m.empezo) { m.empezo = true; if (op.alEmpezar) op.alEmpezar(); }
-      if (op.alAvanzar) op.alAvanzar(m.i, items.length, Math.min(1, tt / Math.max(0.1, dur)), 0);
-    }
-    return {
-      empezar: function () { m.vivo = true; m.raf = requestAnimationFrame(cuadro); },
-      parar: function () {
-        m.vivo = false; cancelAnimationFrame(m.raf);
-        for (var k = 0; k < m.medios.length; k++) soltar(k);
-      },
-      duracion: function () {
-        return items.reduce(function (s, it) { return s + (it.tipo === 'video' ? PELI.VIDEO : PELI.FOTO) - PELI.FUNDIDO; }, PELI.FUNDIDO) + (op.cierre ? PELI.CIERRE : 0);
-      }
-    };
-  }
-
-  var peli = { motor: null, clave: '', items: [], musica: null, barras: -1 };
-  function pintarPelicula() {
-    if (!rec || !rec.datos) return;
-    var items = itemsPelicula(), mias = rec.tab === 'mias';
-    var clave = rec.tab + '|' + items.map(function (x) { return x.id; }).join(',');
-    if (peli.clave === clave) return;                   // ya está así (si se está viendo, sigue)
-    pararPelicula();
-    peli.clave = clave; peli.items = items;
-    $('recPelicula').classList.toggle('vacia', !items.length);
-    var cont = $('recDiapos');
-    vaciar(cont);
-    mostrar('recPelicula', items.length > 0 || mias);
-    $('recPelicula').classList.remove('corriendo');
-    $('recPelEtiqueta').textContent = t(mias ? 'TU RECUERDO' : 'RECUERDO');
-    $('recPelTitulo').textContent = rec.datos.nombre;
-    $('recPelMes').textContent = mesDelRecuerdo();
-    mostrar('recPelVacia', !items.length);
-    mostrar('recPlay', items.length > 0); mostrar('recPausa', false); mostrar('recBarras', false);
-    mostrar('recBajarPeli', items.length > 1);
-    if (items.length) cont.appendChild(el('img', { clase: 'inicio', attrs: { src: items[0].local || urlImagen(items[0].id, 1080), alt: '', crossorigin: 'anonymous' } }));
-  }
-  function pararPelicula() {
-    if (peli.motor) { peli.motor.parar(); peli.motor = null; }
-    if (peli.musica) peli.musica.pause();
-    peli.clave = '';
-  }
-  function pintarBarras(n) {
-    var b = $('recBarras'); vaciar(b); peli.barras = -1;
-    for (var k = 0; k < n; k++) b.appendChild(el('i', {}, [el('b')]));
-  }
-  function moverBarras(i, n, frac) {
-    var hijos = $('recBarras').children;
-    if (peli.barras !== i) {
-      for (var k = 0; k < hijos.length; k++) hijos[k].firstChild.style.width = k < i ? '100%' : '0';
-      peli.barras = i;
-    }
-    if (hijos[i]) hijos[i].firstChild.style.width = Math.round(frac * 100) + '%';
-  }
-  $('recPlay').addEventListener('click', function () {
-    if (!rec || !peli.items.length) return;
-    var clave = peli.clave;
-    pararPelicula(); peli.clave = clave;
-    var cont = $('recDiapos'), lienzo = document.createElement('canvas');
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    lienzo.width = Math.round(cont.clientWidth * dpr); lienzo.height = Math.round(cont.clientHeight * dpr);
-    cont.appendChild(lienzo);                           // encima de la portada: se ve apenas carga lo primero
-    pintarBarras(peli.items.length);
-    peli.motor = crearMotor(peli.items, lienzo, { repetir: true, alAvanzar: moverBarras });
-    peli.motor.empezar();
-    if (MUSICA_RECUERDO) {
-      peli.musica = peli.musica || new Audio(MUSICA_RECUERDO);
-      peli.musica.loop = true; peli.musica.currentTime = 0;
-      var p = peli.musica.play(); if (p && p.catch) p.catch(function () { /* sin música */ });
-    }
-    $('recPelicula').classList.add('corriendo');
-    mostrar('recPlay', false); mostrar('recPausa', true); mostrar('recBarras', true);
-  });
-  $('recPausa').addEventListener('click', function () { pararPelicula(); pintarPelicula(); });
-
-  /** «Descargar video»: graba el recuerdo en vertical (sin música) y lo guarda en el celular. */
-  $('recBajarPeli').addEventListener('click', function () {
-    if (!rec || !rec.datos || bajada || peli.items.length < 2) return;
-    var puede = typeof MediaRecorder === 'function' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
-    var tipo = !puede ? '' : ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
-      .filter(function (x) { try { return MediaRecorder.isTypeSupported(x); } catch (e) { return false; } })[0];
-    if (!tipo) { aviso(t('Tu navegador no puede armar el video. Prueba con Safari o Chrome actualizados.'), 5000); return; }
-    pararPelicula(); pintarPelicula();
-    var items = peli.items, clave = rec.sello.clave, mias = rec.tab === 'mias';
-    var lienzo = el('canvas', { clase: 'vista' }); lienzo.width = 720; lienzo.height = 1280;
-    var caja = $('bajando').querySelector('.bajando-caja');
-    caja.insertBefore(lienzo, caja.firstChild);         // se ve chiquito mientras se arma (y así el iPhone lo graba bien)
-    var trozos = [], grab, motor, cancelado = false, ext = /mp4/.test(tipo) ? 'mp4' : 'webm';
-    var b = { items: [], i: 0, hechos: 0, fallidos: 0, lote: [], mb: 0, compartir: false, seleccion: false, videos: [], vi: 0, fase: 'grabando', enCelular: 0 };
-    var limpiar = function () { if (motor) motor.parar(); lienzo.remove(); };
-    b.alCancelar = function () { cancelado = true; try { if (grab && grab.state !== 'inactive') grab.stop(); } catch (e) { /* nada */ } limpiar(); };
-    bajada = b;
-    mostrar('bajGuardar', false); mostrar('bajando', true);
-    var total = 0, desde = 0;
-    var fallo = function () { limpiar(); if (bajada !== b) return; bajada = null; mostrar('bajando', false); aviso(t('No se pudo armar el video. Intenta otra vez.'), 5000); };
-    motor = crearMotor(items, lienzo, {
-      repetir: false, cierre: true,
-      titulos: { etiqueta: t(mias ? 'TU RECUERDO' : 'RECUERDO'), titulo: rec.datos.nombre, mes: mesDelRecuerdo() },
-      alEmpezar: function () {                          // se graba desde el primer cuadro con foto (sin negro al inicio)
-        if (bajada !== b) return;
-        desde = performance.now();
-        try { grab.start(1000); } catch (e) { fallo(); }
-      },
-      alAvanzar: function (i, n, frac, cierre) {
-        if (bajada !== b || !desde) return;
-        var s = (performance.now() - desde) / 1000;
-        var hecho = cierre ? Math.min(1, (total - PELI.CIERRE + cierre * PELI.CIERRE) / total) : Math.min(s, total - PELI.CIERRE) / total;
-        pintarBajada(t('Armando tu video…'), t('Déjalo en esta pantalla hasta que termine · {a} de {b} s', { a: Math.round(hecho * total), b: Math.round(total) }), hecho);
-      },
-      alTerminar: function () {
-        if (grab.state === 'inactive') { fallo(); return; }   // no se pudo ver ni una foto
-        try { grab.stop(); } catch (e) { fallo(); }
+        im.crossOrigin = 'anonymous';               // lh3 responde con ACAO *: así el video se puede grabar
+        im.onload = function () {
+          if (im.decode) im.decode().then(function () { fin(true); }, function () { fin(true); }); else fin(true);
+        };
+        im.onerror = function () { fin(false); };
+        im.src = it.local || urlFotoCine(it.id);
+        m.el = im;
       }
     });
-    total = motor.duracion();
-    pintarBajada(t('Armando tu video…'), t('Déjalo en esta pantalla hasta que termine · {a} de {b} s', { a: 0, b: Math.round(total) }), 0);
-    try {
-      grab = new MediaRecorder(lienzo.captureStream(30), { mimeType: tipo, videoBitsPerSecond: 5000000 });
-    } catch (e) { bajada = null; limpiar(); mostrar('bajando', false); aviso(t('No se pudo armar el video. Intenta otra vez.'), 5000); return; }
-    grab.ondataavailable = function (e) { if (e.data && e.data.size) trozos.push(e.data); };
-    grab.onstop = function () {
-      limpiar();
-      if (cancelado || bajada !== b) return;
-      var blob = new Blob(trozos, { type: tipo.split(';')[0] });
-      if (blob.size < 50000) { bajada = null; mostrar('bajando', false); aviso(t('No se pudo armar el video. Intenta otra vez.'), 5000); return; }
-      var nombre = 'ExploreIt-' + clave + '-recuerdo.' + ext;
-      var compartir = esIOS() && typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
-      var archivo = new File([blob], nombre, { type: blob.type });
-      if (compartir && navigator.canShare({ files: [archivo] })) {
-        b.compartir = true; b.lote = [archivo]; b.mb = blob.size / 1048576; b.hechos = 1;
-        pedirGuardar();
-        pintarBajada(t('Tu video está listo'), t('Toca el botón y elige «Guardar video» para que quede en tus fotos.'), 1);
-      } else {
-        guardarArchivo(blob, nombre);
-        bajada = null; mostrar('bajando', false);
-        aviso(t('¡Listo! Se descargó tu video.'), 5000);
-      }
-    };
-    motor.empezar();
+    if (MUSICA_RECUERDO && musica.ctx) cargarMusica().then(contar);
+    setTimeout(listo, ESPERA_CINE * 1000);            // lo que no cargó a tiempo, no entra
+  }
+
+  /** Vertical, horizontal o casi cuadrada: así se elige qué entra en cada formato. */
+  function orientacion(m) {
+    var e = m.el, w = e.videoWidth || e.naturalWidth, h = e.videoHeight || e.naturalHeight;
+    if (!w || !h) return 'c';
+    return w / h < 0.85 ? 'v' : (w / h > 1.18 ? 'h' : 'c');
+  }
+  /** Un plan por formato (se calcula la primera vez que se ve ese formato). */
+  function planDe(f) {
+    var c = cine;
+    if (!c.planes[f]) c.planes[f] = planearCine(c.buenos, c, f);
+    return c.planes[f];
+  }
+  /**
+   * El montaje, con cortes limpios en el pulso. Más video que fotos (las fotos, como mucho ~30 % del tiempo).
+   * Vertical: solo lo vertical (si casi no hay, también lo horizontal, recortado). Horizontal: lo horizontal y,
+   * si no alcanza, lo vertical recortado. Un video largo puede dar 2 o 3 cortes (de partes distintas), nunca seguidos.
+   * El primero, un video (cae justo después del título). Todo termina en el último compás de la canción.
+   */
+  function planearCine(medios, c, formato) {
+    var P = RITMO.PULSO, MAX = RITMO.MAX, quiere = formato === 'vertical' ? 'v' : 'h';
+    var calza = function (m) { var o = orientacion(m); return o === quiere || o === 'c'; };
+    var largo = function (d) { return d >= 8 * P + 0.5 ? 8 : (d >= 4 * P + 0.3 ? 4 : (d >= 2 * P + 0.2 ? 2 : 0)); };
+    var medio = function (l) { return l[Math.floor(l.length / 2)]; };
+    var todasF = medios.filter(function (m) { return m.tipo === 'foto'; });
+    var todosV = medios.filter(function (m) { return m.tipo === 'video' && largo(m.dur) > 0; });
+    var elegida = medios.filter(function (m) { return m.it === c.sel.portada; })[0] || null;
+    var portada = elegida && calza(elegida) ? elegida : (todasF.filter(calza)[0] || elegida || todosV.filter(calza)[0] || todasF[0] || medios[0]);
+    var fotos = todasF.filter(function (m) { return m !== portada || todasF.length <= 4; }), videos = todosV;
+    var contenido = function (vs, fs) { return vs.reduce(function (a, m) { return a + largo(m.dur); }, 0) + 4 * fs.length; };
+    var fC = fotos.filter(calza), vC = videos.filter(calza);
+    if (contenido(vC, fC) >= (formato === 'vertical' ? 32 : 48)) { fotos = fC; videos = vC; }
+
+    // Videos: un corte cada uno (8 pulsos si alcanza); si sobra, se acortan o salen (primero los recortados)
+    var cortes = videos.map(function (m) { return { m: m, pulsos: largo(m.dur) }; });
+    var vb = function () { return cortes.reduce(function (a, x) { return a + x.pulsos; }, 0); };
+    var metaV = MAX - Math.min(4 * fotos.length, 28);
+    while (vb() > metaV && cortes.length > 1) {
+      var largos = cortes.filter(function (x) { return x.pulsos === 8; });
+      if (largos.length) { (largos.filter(function (x) { return !calza(x.m); })[0] || medio(largos)).pulsos = 4; continue; }
+      var fuera = cortes.filter(function (x) { return !calza(x.m); });
+      cortes.splice(cortes.indexOf(fuera.length ? medio(fuera) : medio(cortes)), 1);
+    }
+    // Si falta video: otro corte de los videos más largos (de otra parte del video; hasta 3 por video)
+    var cortesDe = function (m) { return cortes.filter(function (x) { return x.m === m; }); };
+    var sobra = function (m) { return m.dur - 0.5 - cortesDe(m).reduce(function (a, x) { return a + x.pulsos * P + 0.6; }, 0); };
+    while (vb() < metaV) {
+      var mejor = null;
+      videos.forEach(function (m) {
+        var n = cortesDe(m).length;
+        if (n && n < 3 && sobra(m) >= 4 * P && (!mejor || sobra(m) > sobra(mejor))) mejor = m;
+      });
+      if (!mejor) break;
+      cortes.splice(cortes.lastIndexOf(cortesDe(mejor).pop()) + 1, 0, { m: mejor, pulsos: 4 });
+    }
+    // Fotos: lo que queda (4 pulsos cada una), primero las de la orientación del video. Nunca más fotos que video
+    // (salvo un mínimo de ~7, o ~12 si no hay videos): si hay poco video, el recuerdo sale más corto.
+    var nF = Math.max(0, Math.min(fotos.length, Math.floor(Math.min(MAX - vb(), Math.max(vb() ? 28 : 48, vb())) / 4)));
+    var fB = fotos.filter(calza), fO = fotos.filter(function (m) { return !calza(m); });
+    var usadas = fB.length >= nF ? espaciados(fB, nF) : fB.concat(espaciados(fO, nF - fB.length));
+    usadas.sort(function (a, b) { return fotos.indexOf(a) - fotos.indexOf(b); });
+
+    // Repartidas entre los videos; el mismo video nunca dos veces seguidas
+    var n = cortes.length + usadas.length, segs = [], vi = 0, fi = 0;
+    for (var k = 0; k < n; k++) {
+      var tocaVideo = vi < cortes.length && (k >= Math.round(vi * n / cortes.length) || fi >= usadas.length);
+      segs.push(tocaVideo ? cortes[vi++] : { m: usadas[fi++], pulsos: 4 });
+    }
+    for (var q = 1; q < segs.length; q++) {
+      if (segs[q].m !== segs[q - 1].m) continue;
+      var j = q + 1;
+      while (j < segs.length && segs[j].m === segs[q].m) j++;
+      if (j < segs.length) segs.splice(q, 0, segs.splice(j, 1)[0]);
+      else { segs.splice(q, 1); q--; }
+    }
+    if (!segs.length) segs = [{ m: portada, pulsos: 8 }];
+    var total = function () { return segs.reduce(function (a, x) { return a + x.pulsos; }, 0); };
+    while (total() < 8) segs.forEach(function (x) { x.pulsos *= 2; });          // muy poquito: más lento
+    if (total() % 4) { var ult = segs.filter(function (x) { return x.m.tipo === 'foto'; }).pop() || segs[segs.length - 1]; ult.pulsos += 4 - total() % 4; }
+
+    var intro = RITMO.INTRO * P, tt = intro, T = total(), b = 0;
+    segs.forEach(function (x, q2) {
+      x.k = q2; x.ini = tt; x.dur = x.pulsos * P; tt += x.dur;
+      x.recorte = !calza(x.m);
+      x.golpe = q2 === 0 || (b > 0 && (T - b) % 16 === 0);   // el empujoncito, solo al empezar cada frase (cada 16 pulsos)
+      b += x.pulsos;
+    });
+    // De dónde sale cada corte: un video con varios cortes se reparte en partes (cada corte, de su parte)
+    segs.forEach(function (x) {
+      if (x.m.tipo !== 'video' || x.desde != null) return;
+      var m = x.m, cs = segs.filter(function (y) { return y.m === m; }), a0 = Math.min(0.3, m.dur * 0.05), tramo = (m.dur - 0.2 - a0) / cs.length;
+      cs.forEach(function (y, jj) {
+        var libre = Math.max(0, tramo - y.dur);
+        y.desde = Math.max(0, Math.min(m.dur - y.dur - 0.1, a0 + jj * tramo + libre * (cs.length === 1 ? 0.35 : 0.5)));
+      });
+    });
+    var s0 = Math.max(0, RITMO.FIN_CONTENIDO - (tt - intro) - intro);
+    return { s0: s0, intro: intro, segs: segs, outro: tt, fin: tt + (RITMO.FIN - RITMO.FIN_CONTENIDO), portada: portada, portadaRecorte: !calza(portada) };
+  }
+
+  /* ---------- reproducir ---------- */
+  function pintarFormato() {
+    $('cineVertical').classList.toggle('activo', cine.formato === 'vertical');
+    $('cineHorizontal').classList.toggle('activo', cine.formato === 'horizontal');
+  }
+  function ponerTamano() {
+    var v = cine.formato === 'vertical';
+    if (lienzoCine.width !== (v ? 720 : 1280)) { lienzoCine.width = v ? 720 : 1280; lienzoCine.height = v ? 1280 : 720; }
+    ajustarLienzo();
+  }
+  /** El video ocupa lo más posible de la pantalla, sin deformarse. */
+  function ajustarLienzo() {
+    if (!cine.abierto) return;
+    var caja = $('cineMedio').getBoundingClientRect(), r = lienzoCine.width / lienzoCine.height;
+    var w = Math.min(caja.width, caja.height * r), h = w / r;
+    lienzoCine.style.width = videoCine.style.width = Math.floor(w) + 'px';
+    lienzoCine.style.height = videoCine.style.height = Math.floor(h) + 'px';
+  }
+  window.addEventListener('resize', ajustarLienzo);
+
+  function relojCine() {
+    if (cine.fuente) return musica.ctx.currentTime - cine.inicio;
+    return cine.pausado ? cine.tPausa : (performance.now() - cine.t0) / 1000;
+  }
+  function pararSonido(c) {
+    if (c.fuente) { try { c.fuente.onended = null; c.fuente.stop(); } catch (e) { /* nada */ } c.fuente = null; }
+  }
+  function empezarCine() {
+    var c = cine;
+    if (!c.plan) return;
+    pararSonido(c);
+    ponerTamano();
+    c.medios.forEach(function (m) { if (m.tipo === 'video') { m.el.pause(); m.enUso = false; } });
+    if (musica.buffer && musica.ctx) {
+      var f = musica.ctx.createBufferSource();
+      f.buffer = musica.buffer; f.connect(musica.gain);
+      c.inicio = musica.ctx.currentTime + 0.1;
+      f.start(c.inicio, c.plan.s0);
+      c.fuente = f;
+      if (musica.ctx.state === 'suspended') musica.ctx.resume();
+    } else c.t0 = performance.now();
+    c.vivo = true; c.pausado = false; c.terminado = false;
+    // Se graba mientras se ve (sin la música); si ya está grabado este formato, no hace falta otra vez
+    c.trozos = []; c.grab = null;
+    if (c.tipo && !c.videos[c.formato]) {
+      try {
+        var g = new MediaRecorder(lienzoCine.captureStream(30), { mimeType: c.tipo, videoBitsPerSecond: 6000000 }), formato = c.formato;
+        g.ondataavailable = function (e) { if (e.data && e.data.size && c.grab === g) c.trozos.push(e.data); };
+        g.onstop = function () {
+          if (c.grab !== g || !c.completo) return;
+          var blob = new Blob(c.trozos, { type: c.tipo.split(';')[0] });
+          if (blob.size > 50000) c.videos[formato] = blob;
+          c.grab = null; pintarBotonCine();
+        };
+        c.completo = false; c.grab = g; g.start(1000);
+      } catch (e) { c.grab = null; }
+    }
+    mostrar('cinePlay', false);
+    pintarBotonCine();
+    cancelAnimationFrame(c.raf);
+    c.raf = requestAnimationFrame(cuadroCine);
+  }
+  function cuadroCine() {
+    var c = cine;
+    if (!c.vivo || !c.abierto) return;
+    c.raf = requestAnimationFrame(cuadroCine);
+    var t = Math.max(0, relojCine());
+    if (t >= c.plan.fin) { dibujarCine(c.plan.fin - 0.01); terminarCine(); return; }
+    sincronizarVideos(t);
+    dibujarCine(t);
+    $('cineAvance').style.width = (100 * t / c.plan.fin).toFixed(1) + '%';
+  }
+  function terminarCine() {
+    var c = cine;
+    c.vivo = false; c.terminado = true;
+    c.medios.forEach(function (m) { if (m.tipo === 'video') m.el.pause(); });
+    pararSonido(c);
+    $('cineAvance').style.width = '100%';
+    if (c.grab && c.grab.state !== 'inactive') { c.completo = true; try { c.grab.stop(); } catch (e) { c.grab = null; } }
+    $('cinePlay').setAttribute('aria-label', t('Ver otra vez'));
+    mostrar('cinePlay', true);
+    pintarBotonCine();
+  }
+  function pausarCine() {
+    var c = cine;
+    if (c.editado) { if (!videoCine.paused) videoCine.pause(); return; }
+    if (!c.vivo || c.pausado) return;
+    c.pausado = true;
+    if (c.fuente) musica.ctx.suspend(); else c.tPausa = relojCine();
+    c.medios.forEach(function (m) { if (m.tipo === 'video') m.el.pause(); });
+    if (c.grab && c.grab.state === 'recording') { try { c.grab.pause(); } catch (e) { /* nada */ } }
+    $('cinePlay').setAttribute('aria-label', t('Ver el recuerdo'));
+    mostrar('cinePlay', true);
+  }
+  function seguirCine() {
+    var c = cine;
+    if (!c.vivo || !c.pausado) return;
+    c.pausado = false;
+    if (c.fuente) musica.ctx.resume(); else c.t0 = performance.now() - c.tPausa * 1000;
+    if (c.grab && c.grab.state === 'paused') { try { c.grab.resume(); } catch (e) { /* nada */ } }
+    mostrar('cinePlay', false);
+  }
+  $('cineMedio').addEventListener('click', function () {
+    var c = cine;
+    if (c.abierto && c.editado) {
+      if (videoCine.paused) { if (videoCine.ended) videoCine.currentTime = 0; tocarPlay(); } else videoCine.pause();
+      return;
+    }
+    if (!c.abierto || !c.plan) return;
+    if (c.terminado) { desbloquearAudio(); empezarCine(); }
+    else if (c.pausado) { desbloquearAudio(); seguirCine(); }
+    else pausarCine();
   });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && cine.abierto) pausarCine(); });
+  function cambiarFormato(f) {
+    var c = cine;
+    if (!c.abierto || c.formato === f) return;
+    if (c.editado) { if (c.editado[f]) { c.formato = f; pintarFormato(); ponerEditado(); } return; }
+    c.formato = f; pintarFormato();
+    if (c.grab) { var g = c.grab; c.grab = null; try { if (g.state !== 'inactive') g.stop(); } catch (e) { /* nada */ } }
+    if (c.buenos) { c.plan = planDe(f); desbloquearAudio(); empezarCine(); } else ponerTamano();
+  }
+  $('cineVertical').addEventListener('click', function () { cambiarFormato('vertical'); });
+  $('cineHorizontal').addEventListener('click', function () { cambiarFormato('horizontal'); });
+  $('cineSonido').addEventListener('click', function () {
+    var mudo;
+    if (cine.editado) videoCine.muted = mudo = !videoCine.muted;
+    else if (!musica.gain) return;
+    else { mudo = musica.gain.gain.value > 0; musica.gain.gain.value = mudo ? 0 : 1; }
+    $('cineSonido').classList.toggle('mudo', mudo);
+    $('cineSonido').setAttribute('aria-label', t(mudo ? 'Activar sonido' : 'Silenciar'));
+  });
+
+  /** Descargar: el video ya grabado (sin música). En el iPhone sale con «Guardar video». */
+  function pintarBotonCine() {
+    var c = cine, b = $('cineBajar');
+    if (c.editado) {
+      var x = c.editado[c.formato] || {};
+      mostrar('cineBajar', !!x.bajar);
+      $('cineNota').textContent = x.bajar ? t('Se descarga sin música, por derechos de autor.') : '';
+      b.disabled = false; vaciar(b);
+      b.appendChild(svg(BAJAR, '#FFFFFF', 17)); b.appendChild(el('span', { texto: t('Descargar video') }));
+      return;
+    }
+    var listo = !!(c.videos && c.videos[c.formato]);
+    mostrar('cineBajar', !!c.tipo);
+    $('cineNota').textContent = t(c.tipo ? 'Se descarga sin música, por derechos de autor.' : 'Este navegador no puede guardar el video. Prueba con Safari o Chrome actualizados.');
+    b.disabled = !listo;
+    vaciar(b);
+    b.appendChild(svg(BAJAR, '#FFFFFF', 17));
+    b.appendChild(el('span', { texto: t(listo ? 'Descargar video' : 'Descargar video · al terminar') }));
+  }
+  $('cineBajar').addEventListener('click', function () {
+    var c = cine;
+    if (c.editado) {
+      var x = c.editado[c.formato];
+      if (!x || !x.bajar) return;
+      videoCine.pause();
+      descargar([{ id: x.bajar, tipo: 'video', ext: 'mp4', mb: x.mb || 60, nombre: 'ExploreIt-' + c.clave + '-recuerdo-' + c.formato + '.mp4' }], false);
+      return;
+    }
+    var blob = c.videos && c.videos[c.formato];
+    if (!blob) return;
+    var nombre = 'ExploreIt-' + c.clave + '-recuerdo-' + c.formato + '.' + (/mp4/.test(blob.type) ? 'mp4' : 'webm');
+    var archivo = typeof File === 'function' ? new File([blob], nombre, { type: blob.type }) : null;
+    if (archivo && esIOS() && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [archivo] })) {
+      navigator.share({ files: [archivo] }).then(function () { aviso(t('¡Listo! Ya está en tu celular.')); }, function (e) {
+        if (e && e.name === 'AbortError') return;
+        guardarArchivo(blob, nombre);
+      });
+    } else {
+      guardarArchivo(blob, nombre);
+      aviso(t('¡Listo! Se descargó tu video.'), 5000);
+    }
+  });
+
+  /** Los videos siguen el reloj de la canción: el que toca, en su punto; los demás, quietos y esperando su próximo corte. */
+  function sincronizarVideos(t) {
+    var p = cine.plan, k = segmentoCine(t), s = k >= 0 ? p.segs[k] : null;
+    var activo = s && s.m.tipo === 'video' && !cine.pausado ? s.m.el : null;
+    if (activo) {
+      var meta = s.desde + (t - s.ini);
+      s.m.enUso = true;
+      if (activo.paused) {
+        if (Math.abs(activo.currentTime - meta) > 0.2) { try { activo.currentTime = meta; } catch (e) { /* nada */ } }
+        var pr = activo.play(); if (pr && pr.catch) pr.catch(function () { /* se ve el cuadro quieto */ });
+      } else if (Math.abs(activo.currentTime - meta) > 0.45 && !activo.seeking) { try { activo.currentTime = meta; } catch (e) { /* nada */ } }
+    }
+    var listos = [];
+    p.segs.forEach(function (x) {
+      if (x.m.tipo !== 'video' || x.m.el === activo) return;
+      var v = x.m.el;
+      if (!v.paused) v.pause();
+      if (listos.indexOf(v) < 0 && t < x.ini && x.ini - t < 2.5) {
+        listos.push(v);
+        if (Math.abs(v.currentTime - x.desde) > 0.15 && !v.seeking) { try { v.currentTime = x.desde; } catch (e) { /* nada */ } }
+      }
+    });
+  }
+  function segmentoCine(t) {
+    var s = cine.plan.segs;
+    if (t < cine.plan.intro) return -1;
+    for (var k = 0; k < s.length; k++) if (t < s[k].ini + s[k].dur) return k;
+    return s.length - 1;
+  }
+
+  /* ---------- el video editado (ya con la música; el de descargar va sin la canción) ---------- */
+  var videoCine = $('cineVideo');
+  function abrirEditado(ed) {
+    cerrarCine();
+    var pref = window.innerWidth > window.innerHeight ? 'horizontal' : 'vertical';
+    cine = { abierto: true, editado: ed, formato: ed[pref] ? pref : (ed.vertical ? 'vertical' : 'horizontal'), medios: [],
+             clave: rec.sello.clave, videos: {} };
+    mostrar('cine', true); mostrar('cineLienzo', false); mostrar('cineVideo', true); mostrar('cineError', false);
+    mostrar('cineFormato', !!(ed.vertical && ed.horizontal)); mostrar('cineSonido', true);
+    videoCine.muted = false; $('cineSonido').classList.remove('mudo'); $('cineSonido').setAttribute('aria-label', t('Silenciar'));
+    pintarFormato();
+    ponerEditado();
+  }
+  function ponerEditado() {
+    var c = cine, x = c.editado[c.formato];
+    ponerTamano();
+    $('cineAvance').style.width = '0';
+    mostrar('cinePlay', false); mostrar('cineCargando', true); $('cineCargandoTexto').textContent = '';
+    videoCine.src = urlVideoApi({ id: x.ver });
+    tocarPlay();
+    pintarBotonCine();
+  }
+  function tocarPlay() {
+    var p = videoCine.play();
+    if (p && p.catch) p.catch(function () { if (cine.editado) { mostrar('cineCargando', false); mostrar('cinePlay', true); } });
+  }
+  videoCine.addEventListener('playing', function () { if (cine.editado) { mostrar('cineCargando', false); mostrar('cinePlay', false); } });
+  videoCine.addEventListener('waiting', function () { if (cine.editado && cine.abierto) mostrar('cineCargando', true); });
+  videoCine.addEventListener('pause', function () {
+    if (!cine.editado || !cine.abierto) return;
+    $('cinePlay').setAttribute('aria-label', t(videoCine.ended ? 'Ver otra vez' : 'Ver el recuerdo'));
+    mostrar('cineCargando', false); mostrar('cinePlay', true);
+  });
+  videoCine.addEventListener('timeupdate', function () {
+    if (cine.editado && videoCine.duration) $('cineAvance').style.width = (100 * videoCine.currentTime / videoCine.duration).toFixed(1) + '%';
+  });
+  videoCine.addEventListener('error', function () {
+    if (!cine.editado || !cine.abierto || !videoCine.getAttribute('src')) return;
+    mostrar('cineCargando', false); mostrar('cinePlay', false); mostrar('cineError', true);
+  });
+
+  /* ---------- dibujar ---------- */
+  function suave(x) { x = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - x, 3); }
+  /** Llena el cuadro (recortando lo que sobra). px y py, de -1 a 1: qué parte se ve (1 = izquierda / arriba). */
+  function dibujarMedio(m, zoom, px, py, alfa) {
+    var c = ctxCine, W = lienzoCine.width, H = lienzoCine.height, e = m.el;
+    var ew = e.videoWidth || e.naturalWidth, eh = e.videoHeight || e.naturalHeight;
+    if (!ew || !eh) return;
+    var esc = Math.max(W / ew, H / eh) * zoom, dw = ew * esc, dh = eh * esc;
+    c.globalAlpha = alfa;
+    c.drawImage(e, (W - dw) / 2 + px * (dw - W) / 2, (H - dh) / 2 + py * (dh - H) / 2, dw, dh);
+    c.globalAlpha = 1;
+  }
+  function textoCine(s, x, y, tam, peso, color, espacio) {
+    var c = ctxCine;
+    c.font = peso + ' ' + Math.round(tam) + 'px Poppins, system-ui, sans-serif';
+    c.fillStyle = color;
+    if ('letterSpacing' in c) c.letterSpacing = (espacio || 0) + 'px';
+    c.fillText(s, x, y);
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
+  }
+  function dibujarCine(ahora) {
+    var c = ctxCine, p = cine.plan, W = lienzoCine.width, H = lienzoCine.height, u = Math.min(W, H) / 720;
+    c.fillStyle = '#0E0826'; c.fillRect(0, 0, W, H);
+    if (ahora < p.intro) {                                  // título sobre la portada
+      dibujarMedio(p.portada, 1.14 - 0.08 * (ahora / p.intro), 0, p.portadaRecorte && W > H ? 0.15 : 0, 1);
+      var g = c.createLinearGradient(0, H * 0.35, 0, H);
+      g.addColorStop(0, 'rgba(14, 8, 38, 0)'); g.addColorStop(1, 'rgba(14, 8, 38, .88)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      var a = suave((ahora - 0.3) / 0.9), sube = (1 - a) * 24 * u, x = W * 0.08;
+      c.globalAlpha = a;
+      c.font = '700 ' + Math.round(60 * u) + 'px Poppins, system-ui, sans-serif';
+      var l1 = '', l2 = '';
+      String(cine.titulo).split(' ').forEach(function (w) {
+        if (!l2 && c.measureText((l1 + ' ' + w).trim()).width <= W * 0.84) l1 = (l1 + ' ' + w).trim(); else l2 = (l2 + ' ' + w).trim();
+      });
+      var base = H - 70 * u + sube;
+      textoCine(cine.mes, x, base, 28 * u, 500, '#E4D9FF');
+      if (l2) textoCine(l2, x, base - 56 * u, 60 * u, 700, '#FFFFFF');
+      textoCine(l1, x, base - (l2 ? 124 : 56) * u, 60 * u, 700, '#FFFFFF');
+      textoCine(t(cine.mias ? 'TU RECUERDO' : 'RECUERDO'), x, base - (l2 ? 196 : 128) * u, 22 * u, 600, '#E4D9FF', 6 * u);
+      c.globalAlpha = 1;
+      if (ahora < 0.5) { c.fillStyle = 'rgba(14, 8, 38, ' + (1 - ahora / 0.5) + ')'; c.fillRect(0, 0, W, H); }
+      return;
+    }
+    var k = segmentoCine(ahora), s = p.segs[k], local = ahora - s.ini, avance = Math.min(1, local / s.dur);
+    if (ahora < p.outro) dibujarSegmento(s, local, avance);
+    else dibujarSegmento(s, s.dur, 1);
+    if (k === 0 && local < 0.3) { c.fillStyle = 'rgba(255, 255, 255, ' + (0.5 * (1 - local / 0.3)) + ')'; c.fillRect(0, 0, W, H); }   // el «drop»
+    if (ahora >= p.outro) {                                 // final: el logo, mientras termina la canción
+      var f = suave((ahora - p.outro) / 0.6);
+      c.globalAlpha = f;
+      var g2 = c.createLinearGradient(0, 0, W, H);
+      g2.addColorStop(0, '#24105E'); g2.addColorStop(1, '#5018D8');
+      c.fillStyle = g2; c.fillRect(0, 0, W, H);
+      if (logoCine.naturalWidth) {
+        var lw = Math.min(W * 0.56, 420 * u) * (0.94 + 0.06 * f), lh = lw * logoCine.naturalHeight / logoCine.naturalWidth;
+        c.drawImage(logoCine, (W - lw) / 2, H / 2 - lh / 2 - 20 * u, lw, lh);
+      }
+      c.textAlign = 'center';
+      textoCine('PASAPORTE EXPLORE IT', W / 2, H / 2 + 70 * u, 20 * u, 600, '#E4D9FF', 5 * u);
+      c.textAlign = 'left';
+      c.globalAlpha = 1;
+    }
+  }
+  /** Cortes limpios. Las fotos, con un zoom lento; las recortadas, recorriéndose despacito. */
+  function dibujarSegmento(s, local, avance) {
+    var golpe = s.golpe ? 1 + 0.04 * (1 - suave(local / 0.3)) : 1, vertical = lienzoCine.height > lienzoCine.width;
+    if (s.m.tipo === 'video') { dibujarMedio(s.m, golpe, 0, s.recorte && !vertical ? 0.15 : 0, 1); return; }
+    if (s.recorte) {
+      if (vertical) dibujarMedio(s.m, golpe, 0.4 - 0.8 * avance, 0, 1);
+      else dibujarMedio(s.m, golpe, 0, 0.35 - 0.5 * avance, 1);
+      return;
+    }
+    dibujarMedio(s.m, (s.k % 2 ? 1.05 - 0.05 * avance : 1 + 0.05 * avance) * golpe, 0, 0, 1);
+  }
 
   /* ---------- visor a pantalla completa ---------- */
   var visor = { lista: [], i: 0, mias: false, toque: null };
   function abrirVisor(lista, i, esMia) {
     visor.lista = lista; visor.i = i; visor.mias = esMia;
-    if (peli.motor) { pararPelicula(); pintarPelicula(); }   // el recuerdo no sigue corriendo detrás
     mostrar('visor', true); pintarVisor();
   }
   function cerrarVisor() { vaciar($('visorMedio')); mostrar('visor', false); }
