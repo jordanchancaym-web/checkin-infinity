@@ -254,6 +254,11 @@
     'Listo para guardar': 'Ready to save',
     'Descargando 1 foto…': 'Downloading 1 photo…', 'Descargando {n} fotos…': 'Downloading {n} photos…',
     'Descargando 1 video…': 'Downloading 1 video…', 'Descargando {n} videos…': 'Downloading {n} videos…',
+    'Descargando 1 archivo…': 'Downloading 1 file…', 'Descargando {n} archivos…': 'Downloading {n} files…', '{a} de {b} MB': '{a} of {b} MB',
+    ' Luego sigue 1 video más.': ' Then 1 more video.', ' Luego siguen {n} videos más.': ' Then {n} more videos.',
+    ' Luego sigue 1 archivo más.': ' Then 1 more file.', ' Luego siguen {n} archivos más.': ' Then {n} more files.',
+    'Guardar 1 video en tu celular': 'Save 1 video to your phone', 'Guardar {n} videos en tu celular': 'Save {n} videos to your phone',
+    'Guardar 1 archivo en tu celular': 'Save 1 file to your phone', 'Guardar {n} archivos en tu celular': 'Save {n} files to your phone',
     ' Luego sigue 1 foto más.': ' Then 1 more photo.', ' Luego siguen {n} fotos más.': ' Then {n} more photos.',
     ' Después, el video.': ' Then the video.', ' Después, los {n} videos.': ' Then the {n} videos.',
     'Guardar 1 foto en tu celular': 'Save 1 photo to your phone', 'Guardar {n} fotos en tu celular': 'Save {n} photos to your phone',
@@ -264,9 +269,10 @@
     'Tu video se está descargando.': 'Your video is downloading.',
     'No se pudo descargar 1 foto. Intenta otra vez.': "1 photo couldn't be downloaded. Try again.",
     'No se pudieron descargar {n} fotos. Intenta otra vez.': "{n} photos couldn't be downloaded. Try again.",
-    '¡Listo! Las fotos ya están en tu celular y los videos en Archivos › Descargas.': "Done! The photos are on your phone and the videos in Files › Downloads.",
+    '¡Listo! Ya está en tu celular, y 1 video quedó en Archivos › Descargas.': "Done! It's on your phone, and 1 video went to Files › Downloads.",
+    '¡Listo! Ya está en tu celular, y {n} videos quedaron en Archivos › Descargas.': "Done! It's on your phone, and {n} videos went to Files › Downloads.",
     'Toca el botón y elige «Guardar» para que queden en tus fotos.': 'Tap the button and choose "Save" to keep them in your photos.',
-    '¡Listo! Ya están en tu celular.': "Done! They're on your phone now.",
+    '¡Listo! Ya está en tu celular.': "Done! It's on your phone now.", '¡Listo! Ya están en tu celular.': "Done! They're on your phone now.",
     '¡Listo! Se descargó 1 archivo.': 'Done! 1 file downloaded.', '¡Listo! Se descargaron {n} archivos.': 'Done! {n} files downloaded.',
     'No encontré esa foto en el álbum.': "I couldn't find that photo in the album.",
     'Fotos y videos del equipo de Explore It, solo para los viajeros de esta salida. Dale ♥ a las que te gusten y se guardan en «Mías».': 'Photos and videos from the Explore It team, only for travelers on this trip. Tap ♥ on the ones you like and they are saved in "Mine".',
@@ -1034,16 +1040,38 @@
 
   /*
    * ---------- descargar ----------
-   * Fotos: se bajan desde la página (en el iPhone salen con «Compartir › Guardar» y quedan en Fotos; en lo demás, a Descargas).
-   * Videos: Google no deja que una página los baje por dentro (responde 403), así que se abre la descarga directa, uno por toque
-   * (en el iPhone quedan en Archivos › Descargas; en Android y en la compu, en Descargas).
+   * iPhone: todo se baja desde la página y sale con «Compartir › Guardar», así las fotos y los videos quedan en Fotos.
+   *   Fotos desde lh3 (=s0: las HEIC llegan como JPG); videos desde la API de Drive con la clave del pasaporte.
+   *   Si un video no se puede bajar así (sin señal, muy pesado, Google sin cupo), se abre su descarga directa y queda en Archivos › Descargas.
+   * Android y compu: las fotos se bajan desde la página y los videos con la descarga directa del navegador (a Descargas).
    */
+  // Clave de navegador del proyecto «Pasaporte Explore It» (Google Cloud, cuenta mktexploreit): solo funciona desde
+  // jordanchancaym-web.github.io y solo para la API de Drive; con ella se leen únicamente archivos que ya son públicos con link.
+  var CLAVE_DRIVE = 'AIzaSyBHISX_-2UHbmn0aCrtRQql4yskQZnVark';
+  var MAX_VIDEO_PAGINA = 400;   // MB: un video más pesado se baja directo (dentro de la página no alcanzaría la memoria del celular)
+  var MAX_LOTE_MB = 300, MAX_LOTE = 20;
+  function urlVideoApi(it) {
+    return 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(it.id) + '?alt=media&key=' + CLAVE_DRIVE;
+  }
   var bajada = null;
   function esIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
-  function tipoArchivo(blob) { return /^image\//.test(blob.type) ? blob.type : 'image/jpeg'; }
+  function esVideoItem(x) { return x.tipo === 'video'; }
+  function esVideoArchivo(f) { return /^video\//.test(f.type); }
+  function tipoArchivo(it, blob) {
+    if (esVideoItem(it)) return /^video\//.test(blob.type) ? blob.type : (it.ext === 'mov' ? 'video/quicktime' : 'video/mp4');
+    return /^image\//.test(blob.type) ? blob.type : 'image/jpeg';
+  }
   function nombreArchivo(it, tipo) {
     var n = indice.pos[it.id] ? ('000' + indice.pos[it.id]).slice(-4) : 'mia-' + String(it.id).slice(-6);
-    return 'ExploreIt-' + (rec ? rec.sello.clave : 'recuerdo') + '-' + n + '.' + (tipo === 'image/png' ? 'png' : 'jpg');
+    var ext = esVideoItem(it) ? (tipo === 'video/quicktime' ? 'mov' : (it.ext && it.ext !== 'mov' ? it.ext : 'mp4')) : (tipo === 'image/png' ? 'png' : 'jpg');
+    return 'ExploreIt-' + (rec ? rec.sello.clave : 'recuerdo') + '-' + n + '.' + ext;
+  }
+  function pesoMb(it) { return esVideoItem(it) ? (Number(it.mb) || 50) : 5; }
+  /** Elige el texto según lo que haya en la lista: solo fotos, solo videos o de los dos. */
+  function porTipo(lista, esVideo, n, textos) {
+    var nv = lista.filter(esVideo).length;
+    var clase = nv === 0 ? 'foto' : (nv === lista.length ? 'video' : 'mixto');
+    return tn(n, textos[clase][0], textos[clase][1]);
   }
   function guardarArchivo(blob, nombre) {
     var url = URL.createObjectURL(blob), a = el('a', { attrs: { href: url, download: nombre } });
@@ -1054,17 +1082,37 @@
     var a = el('a', { attrs: { href: urlBajar(it), rel: 'noopener noreferrer' } });
     document.body.appendChild(a); a.click(); a.remove();
   }
+  /** Trae el archivo entero; con alAvanzar va contando los bytes (para la barra de los videos pesados). */
+  function traerArchivo(url, opciones, alAvanzar) {
+    return fetch(url, opciones).then(function (r) {
+      if (!r.ok) throw new Error(String(r.status));
+      if (!alAvanzar || !r.body || typeof r.body.getReader !== 'function') return r.blob();
+      var total = Number(r.headers.get('Content-Length')) || 0, tipo = r.headers.get('Content-Type') || '';
+      var lector = r.body.getReader(), partes = [], llevo = 0;
+      function leer() {
+        return lector.read().then(function (p) {
+          if (p.done) return new Blob(partes, { type: tipo });
+          partes.push(p.value); llevo += p.value.length; alAvanzar(llevo, total);
+          return leer();
+        });
+      }
+      return leer();
+    });
+  }
   function descargar(items, desdeSeleccion) {
     if (!items.length || bajada) return;
-    var fotos = items.filter(function (x) { return x.tipo !== 'video'; }), videos = items.filter(function (x) { return x.tipo === 'video'; });
-    if (!fotos.length && videos.length === 1) {               // un solo video: directo, con este mismo toque
-      bajarVideo(videos[0]);
+    var compartir = esIOS() && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function';
+    var fotos = items.filter(function (x) { return !esVideoItem(x); }), videos = items.filter(esVideoItem);
+    // En el iPhone los videos también se bajan desde la página para guardarlos en Fotos; en lo demás, con la descarga directa
+    var enPagina = compartir && CLAVE_DRIVE ? videos.filter(function (v) { return !(Number(v.mb) > MAX_VIDEO_PAGINA); }) : [];
+    var directos = videos.filter(function (v) { return enPagina.indexOf(v) < 0; });
+    if (!fotos.length && !enPagina.length && directos.length === 1) {   // un solo video directo: con este mismo toque
+      bajarVideo(directos[0]);
       aviso(t(esIOS() ? 'Tu video se está descargando: queda en Archivos › Descargas.' : 'Tu video se está descargando.'), 5000);
       return;
     }
-    var compartir = esIOS() && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function';
-    bajada = { items: fotos, i: 0, hechos: 0, fallidos: 0, lote: [], mb: 0, compartir: compartir, seleccion: !!desdeSeleccion,
-               videos: videos, vi: 0, fase: 'fotos' };
+    bajada = { items: fotos.concat(enPagina), i: 0, hechos: 0, fallidos: 0, lote: [], mb: 0, compartir: compartir, seleccion: !!desdeSeleccion,
+               videos: directos, vi: 0, fase: 'bajar', enCelular: 0 };
     mostrar('bajGuardar', false); mostrar('bajando', true);
     siguienteBajada();
   }
@@ -1082,20 +1130,37 @@
       else terminarBajada();
       return;
     }
-    var it = b.items[b.i];
-    if (b.compartir && b.lote.length && (b.lote.length >= 20 || b.mb + 5 > 300)) { pedirGuardar(); return; }
-    pintarBajada(tn(b.items.length, 'Descargando 1 foto…', 'Descargando {n} fotos…'), t('{i} de {n}', { i: b.i + 1, n: b.items.length }), b.i / b.items.length);
-    fetch(urlBajar(it), { credentials: 'omit', referrerPolicy: 'no-referrer' })
-      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+    var it = b.items[b.i], video = esVideoItem(it);
+    if (b.compartir && b.lote.length && (b.lote.length >= MAX_LOTE || b.mb + pesoMb(it) > MAX_LOTE_MB)) { pedirGuardar(); return; }
+    b.fase = 'bajar';
+    var titulo = porTipo(b.items, esVideoItem, b.items.length, {
+      foto: ['Descargando 1 foto…', 'Descargando {n} fotos…'],
+      video: ['Descargando 1 video…', 'Descargando {n} videos…'],
+      mixto: ['Descargando 1 archivo…', 'Descargando {n} archivos…'] });
+    var cuenta = t('{i} de {n}', { i: b.i + 1, n: b.items.length });
+    pintarBajada(titulo, cuenta, b.i / b.items.length);
+    var avanzar = !video ? null : function (llevo, total) {
+      if (bajada !== b) return;
+      var todo = total || pesoMb(it) * 1048576;
+      pintarBajada(titulo, cuenta + ' · ' + t('{a} de {b} MB', { a: Math.round(llevo / 1048576), b: Math.max(1, Math.round(todo / 1048576)) }),
+        (b.i + Math.min(1, llevo / todo)) / b.items.length);
+    };
+    var url = video ? urlVideoApi(it) : urlBajar(it);
+    // La clave solo acepta pedidos que digan que vienen de la página: se manda el origen (nunca el link con el token)
+    traerArchivo(url, { credentials: 'omit', referrerPolicy: video ? 'origin' : 'no-referrer' }, avanzar)
       .then(function (blob) {
         if (bajada !== b) return;
-        if (!/^image\//.test(blob.type) || !blob.size) throw new Error('no es la foto');
-        var tipo = tipoArchivo(blob), nombre = nombreArchivo(it, tipo);
+        if (!blob.size || (video ? /^(text|application\/json)/.test(blob.type) : !/^image\//.test(blob.type))) throw new Error('no es el archivo');
+        var tipo = tipoArchivo(it, blob), nombre = nombreArchivo(it, tipo);
         if (b.compartir) { b.lote.push(new File([blob], nombre, { type: tipo })); b.mb += blob.size / 1048576; }
         else guardarArchivo(blob, nombre);
         b.hechos++;
       })
-      .catch(function () { if (bajada === b) b.fallidos++; })
+      .catch(function () {
+        if (bajada !== b) return;
+        if (video) b.videos.push(it);                    // el video no se pudo bajar aquí: va con la descarga directa
+        else b.fallidos++;
+      })
       .then(function () { if (bajada !== b) return; b.i++; siguienteBajada(); });
   }
   function pedirGuardar() {
@@ -1104,12 +1169,18 @@
       b.lote.forEach(function (f) { guardarArchivo(f, f.name); });
       b.lote = []; b.mb = 0; b.compartir = false; siguienteBajada(); return;
     }
-    var quedan = b.items.length - b.i;
+    var quedan = b.items.slice(b.i);
     b.fase = 'guardar';
     pintarBajada(t('Listo para guardar'), t('Toca el botón y elige «Guardar» para que queden en tus fotos.') +
-      (quedan > 0 ? tn(quedan, ' Luego sigue 1 foto más.', ' Luego siguen {n} fotos más.') : '') +
+      (quedan.length ? porTipo(quedan, esVideoItem, quedan.length, {
+        foto: [' Luego sigue 1 foto más.', ' Luego siguen {n} fotos más.'],
+        video: [' Luego sigue 1 video más.', ' Luego siguen {n} videos más.'],
+        mixto: [' Luego sigue 1 archivo más.', ' Luego siguen {n} archivos más.'] }) : '') +
       (b.videos.length ? tn(b.videos.length, ' Después, el video.', ' Después, los {n} videos.') : ''), b.i / Math.max(1, b.items.length));
-    $('bajGuardar').textContent = tn(b.lote.length, 'Guardar 1 foto en tu celular', 'Guardar {n} fotos en tu celular');
+    $('bajGuardar').textContent = porTipo(b.lote, esVideoArchivo, b.lote.length, {
+      foto: ['Guardar 1 foto en tu celular', 'Guardar {n} fotos en tu celular'],
+      video: ['Guardar 1 video en tu celular', 'Guardar {n} videos en tu celular'],
+      mixto: ['Guardar 1 archivo en tu celular', 'Guardar {n} archivos en tu celular'] });
     mostrar('bajGuardar', true);
   }
   function pedirVideo() {
@@ -1135,10 +1206,11 @@
       setTimeout(function () { if (bajada === b) siguienteBajada(); }, 900);
       return;
     }
-    if (!b.lote.length) return;
+    if (b.fase !== 'guardar' || !b.lote.length) return;
     boton.disabled = true;
     navigator.share({ files: b.lote }).then(function () {
       if (bajada !== b) return;
+      b.enCelular += b.lote.length;
       b.lote = []; b.mb = 0; mostrar('bajGuardar', false); siguienteBajada();
     }).catch(function (e) {
       if (e && e.name === 'AbortError') return;          // cerró el menú sin guardar: puede volver a tocar
@@ -1153,7 +1225,9 @@
     bajada = null; mostrar('bajando', false);
     if (!b) return;
     if (b.fallidos) aviso(tn(b.fallidos, 'No se pudo descargar 1 foto. Intenta otra vez.', 'No se pudieron descargar {n} fotos. Intenta otra vez.'), 5000);
-    else if (b.compartir && b.items.length) aviso(t(b.videos.length ? '¡Listo! Las fotos ya están en tu celular y los videos en Archivos › Descargas.' : '¡Listo! Ya están en tu celular.'), 5000);
+    else if (b.enCelular) aviso(b.videos.length
+      ? tn(b.videos.length, '¡Listo! Ya está en tu celular, y 1 video quedó en Archivos › Descargas.', '¡Listo! Ya está en tu celular, y {n} videos quedaron en Archivos › Descargas.')
+      : tn(b.enCelular, '¡Listo! Ya está en tu celular.', '¡Listo! Ya están en tu celular.'), 5000);
     else aviso(tn(b.hechos, '¡Listo! Se descargó 1 archivo.', '¡Listo! Se descargaron {n} archivos.'));
     if (b.seleccion && !b.fallidos && sel.activo) terminarSeleccion();
   }
@@ -1568,7 +1642,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 24;
+  var VERSION = 25;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
