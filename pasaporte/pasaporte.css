@@ -287,6 +287,10 @@ body.quieto { overflow: hidden; }
 .boton-wallet { border: 0; border-radius: 14px; background: #000; color: #fff; min-height: 50px; padding: 0 16px; width: 100%;
   display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 600; box-shadow: 0 6px 16px rgba(0, 0, 0, .18); }
 .boton-wallet:disabled { opacity: .7; }
+/* Ya tiene su pase (v30): el botón grande se va y queda este ícono chico a la derecha del nombre, por si lo borró */
+.wallet-mini { margin-left: auto; align-self: flex-start; margin-top: 4px; flex-shrink: 0; width: 40px; height: 40px; border: 0; border-radius: 12px;
+  background: rgba(255, 255, 255, .16); display: flex; align-items: center; justify-content: center; padding: 0; }
+.wallet-mini:disabled { opacity: .55; }
 
 /* Rayita de las hojas: más fácil de agarrar */
 .agarre { padding: 12px 0 10px; cursor: grab; touch-action: none; }

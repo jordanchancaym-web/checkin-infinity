@@ -444,12 +444,18 @@
     if (datos && datos.wallet) return t('Ver mi pase de Wallet');
     return t(SISTEMA === 'apple' ? 'Agregar a Apple Wallet' : (SISTEMA === 'google' ? 'Agregar a Google Wallet' : 'Agregar a mi Wallet'));
   }
-  function pintarWallet() { $('walletTexto').textContent = textoWallet(); mostrar('botonWallet', true); }
-  $('botonWallet').addEventListener('click', function () {
-    var b = $('botonWallet'), err = $('walletError');
-    if (b.disabled) return;
+  /** Si ya tiene su pase, el botón grande no ocupa espacio: queda un ícono de tarjeta a la derecha del nombre
+   *  por si lo borró de su Wallet y lo quiere volver a agregar (pedido de Jordan, 7 dic 2026). */
+  function pintarWallet() {
+    var ya = !!(datos && datos.wallet);
+    $('walletTexto').textContent = textoWallet();
+    mostrar('botonWallet', !ya); mostrar('walletMini', ya);
+  }
+  function abrirWallet() {
+    var b = $('botonWallet'), m = $('walletMini'), err = $('walletError');
+    if (b.disabled || m.disabled) return;
     err.classList.add('oculto');
-    b.disabled = true; $('walletTexto').textContent = t('Preparando tu pase…');
+    b.disabled = m.disabled = true; $('walletTexto').textContent = t('Preparando tu pase…');
     // El pase se crea en el idioma guardado: si el que ve en pantalla todavía no se guardó, se guarda antes
     var antes = datos.idioma === LANG ? Promise.resolve() : llamar('idioma', token, LANG).then(function () { datos.idioma = LANG; }, function () {});
     antes.then(function () { return llamar('wallet', token); }).then(function (r) {
@@ -460,9 +466,11 @@
     }).catch(function (e) {
       err.textContent = e.message; err.classList.remove('oculto');
     }).finally(function () {
-      b.disabled = false; $('walletTexto').textContent = textoWallet();
+      b.disabled = m.disabled = false; pintarWallet();
     });
-  });
+  }
+  $('botonWallet').addEventListener('click', abrirWallet);
+  $('walletMini').addEventListener('click', abrirWallet);
 
   function pintarPremioCercano() {
     var caja = $('tarjetaPremio'); vaciar(caja);
@@ -2274,7 +2282,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 29;
+  var VERSION = 30;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
