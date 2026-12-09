@@ -442,3 +442,17 @@ body.infinity .barra button.activo { color: #7A1BD2; }
 .tarjeta-datos { outline: 2px solid var(--morado); }
 .tarjeta-datos .icono-datos { width: 42px; height: 42px; border-radius: 12px; background: var(--lila-claro); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 #fVolver { align-self: center; }
+
+/* Encuesta de después del viaje (8 dic 2026) */
+.tarjeta-encuesta { outline: 2px solid var(--morado); }
+.pregunta { display: flex; flex-direction: column; gap: 10px; background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 4px 16px rgba(36, 16, 94, .06); border: 2px solid transparent; }
+.pregunta.falta { border-color: #E0796F; }
+.pregunta > b { font-size: 14px; font-weight: 600; color: var(--morado-osc); line-height: 1.35; }
+.opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.opciones button { font: inherit; font-size: 13px; font-weight: 600; padding: 11px 6px; border-radius: 12px; border: 2px solid var(--borde); background: #fff; color: #4F466A; }
+.opciones button.elegida { background: var(--morado); border-color: var(--morado); color: #fff; }
+.pregunta textarea { font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--borde); background: #FBF8F2; color: var(--texto); width: 100%; outline: none; resize: vertical; }
+.pregunta textarea:focus { border-color: var(--morado); background: #fff; }
+.cupones { display: flex; flex-direction: column; gap: 10px; }
+.tarjeta-cupon { outline: 2px dashed var(--verde); }
+.cupon-num { min-width: 58px; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-size: 30px; font-weight: 700; line-height: 1; color: var(--verde); }

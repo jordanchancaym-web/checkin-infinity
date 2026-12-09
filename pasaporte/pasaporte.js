@@ -295,7 +295,32 @@
     'Completa tus datos': 'Complete your details',
     'Te toma un minuto y en tu cumpleaños te llega un regalo de Explore It.': 'It takes a minute, and on your birthday you get a gift from Explore It.',
     'Ahora no, ver mi pasaporte': 'Not now, show my passport',
-    'Sin conexión: estás viendo tu pasaporte guardado.': "You're offline: showing your saved passport."
+    'Sin conexión: estás viendo tu pasaporte guardado.': "You're offline: showing your saved passport.",
+    // encuesta de después del viaje
+    '¿Cómo estuvo tu {viaje}?': 'How was your {viaje}?',
+    'Responde 5 preguntas rápidas y gana {d} % de descuento en tu próximo viaje.': 'Answer 5 quick questions and get {d}% off your next trip.',
+    'Responde 5 preguntas rápidas. Nos ayuda a mejorar.': 'Answer 5 quick questions. It helps us improve.',
+    'TU OPINIÓN': 'YOUR FEEDBACK',
+    'Tu opinión nos ayuda a mejorar. Al enviarla ganas {d} % de descuento en tu próximo viaje.': 'Your feedback helps us improve. Send it and get {d}% off your next trip.',
+    'Tu opinión nos ayuda a mejorar.': 'Your feedback helps us improve.',
+    '¿El transporte de tu tour fue de tu agrado?': 'Did you like the transportation on your tour?',
+    '¿El guía de tu tour dio explicaciones claras del destino y de la organización?': 'Did your guide clearly explain the destination and how the tour was organized?',
+    '¿El conductor fue amable y cortés?': 'Was the driver kind and polite?',
+    '¿Las comidas fueron de tu agrado?': 'Did you like the meals?',
+    '¿Volverías a viajar con nosotros?': 'Would you travel with us again?',
+    'Muy bueno': 'Very good', 'Intermedio': 'Okay', 'Malo': 'Bad', 'Sí': 'Yes', 'Tal vez': 'Maybe', 'No': 'No',
+    'Describe brevemente (opcional)': 'Tell us briefly (optional)',
+    '¿Algo más que quieras contarnos? (opcional)': 'Anything else you want to tell us? (optional)',
+    'Lo bueno, lo malo o algo que podamos mejorar': 'The good, the bad or something we can improve',
+    'Enviar y ganar mi {d} %': 'Send and get my {d}% off', 'Enviar mi opinión': 'Send my feedback', 'Enviando…': 'Sending…',
+    'Ahora no': 'Not now',
+    'Tus respuestas solo las ve el equipo de Explore It.': 'Only the Explore It team sees your answers.',
+    'Responde las 5 preguntas.': 'Please answer all 5 questions.',
+    '¡Gracias por tu opinión! Ganaste {d} % de descuento en tu próximo viaje.': 'Thanks for your feedback! You got {d}% off your next trip.',
+    '¡Gracias por tu opinión!': 'Thanks for your feedback!',
+    'Esta encuesta ya no está disponible. ¡Gracias!': 'This survey is no longer available. Thank you!',
+    '{d} % de descuento en tu próximo viaje': '{d}% off your next trip',
+    'Lo ganaste por tu opinión del {viaje}. Díselo a tu asesor cuando reserves.': 'You earned it for your feedback on {viaje}. Mention it to your advisor when you book.'
   };
 
   function t(s, v) {
@@ -433,7 +458,7 @@
     $('pViajes').textContent = d.viajes; $('pSellos').textContent = d.coleccion; $('pTotal').textContent = '/' + d.total;
     $('pPaises').textContent = d.paises; $('pPaisesTxt').textContent = t(d.paises === 1 ? 'país' : 'países');
     mostrar('tarjetaDatos', !d.perfilCompleto);
-    pintarPremioCercano(); pintarSellos(); pintarViajes(); pintarPremios(); pintarWallet(); pintarTarjetaQR();
+    pintarPremioCercano(); pintarSellos(); pintarViajes(); pintarPremios(); pintarWallet(); pintarTarjetaQR(); pintarEncuesta(); pintarCupones();
     dibujarQR($('qrMini'), d.id);
   }
 
@@ -2181,6 +2206,104 @@
       .finally(function () { b.disabled = false; b.textContent = t('Guardar y abrir mi pasaporte'); });
   });
 
+
+  /* ---------- encuesta de después del viaje (pedido de Jordan, 8 dic 2026) ----------
+   * Desde el día después del regreso (y hasta 30 días), arriba del pasaporte sale «¿Cómo estuvo tu …?». Son 5 preguntas
+   * con 3 opciones y un comentario opcional cada una, más un comentario libre al final. Por responderla gana 5 % de
+   * descuento en su próximo viaje (no aplica al Infinity); el cupón queda en Premios hasta que el asesor lo marca como usado. */
+  var PREGUNTAS = [
+    { k: 'transporte', q: '¿El transporte de tu tour fue de tu agrado?' },
+    { k: 'guia', q: '¿El guía de tu tour dio explicaciones claras del destino y de la organización?' },
+    { k: 'conductor', q: '¿El conductor fue amable y cortés?' },
+    { k: 'comidas', q: '¿Las comidas fueron de tu agrado?' },
+    { k: 'volveria', q: '¿Volverías a viajar con nosotros?', op: ['Sí', 'Tal vez', 'No'] }
+  ];
+  var OPCIONES_ENCUESTA = ['Muy bueno', 'Intermedio', 'Malo'];
+  var respuestasEncuesta = {};
+  function pintarEncuesta() {
+    var e = datos && datos.encuesta;
+    mostrar('tarjetaEncuesta', !!e);
+    if (!e) return;
+    $('encTitulo').textContent = t('¿Cómo estuvo tu {viaje}?', { viaje: e.viaje });
+    $('encTexto').textContent = e.descuento ? t('Responde 5 preguntas rápidas y gana {d} % de descuento en tu próximo viaje.', { d: e.descuento })
+      : t('Responde 5 preguntas rápidas. Nos ayuda a mejorar.');
+  }
+  function pintarCupones() {
+    var c = $('rCupones'); vaciar(c);
+    var lista = (datos && datos.cupones) || [];
+    mostrar('rCupones', lista.length > 0);
+    lista.forEach(function (x) {
+      c.appendChild(el('div', { clase: 'tarjeta tarjeta-cupon' }, [
+        el('span', { clase: 'cupon-num', texto: x.descuento + ' %' }),
+        el('span', { clase: 'tarjeta-textos' }, [el('b', { texto: t('{d} % de descuento en tu próximo viaje', { d: x.descuento }) }),
+          el('span', { texto: t('Lo ganaste por tu opinión del {viaje}. Díselo a tu asesor cuando reserves.', { viaje: x.viaje }) })])
+      ]));
+    });
+  }
+  function abrirEncuesta() {
+    var e = datos && datos.encuesta;
+    if (!e) return;
+    respuestasEncuesta = {};
+    $('eViaje').textContent = e.fecha || '';
+    $('eTitulo').textContent = t('¿Cómo estuvo tu {viaje}?', { viaje: e.viaje });
+    $('eTexto').textContent = e.descuento ? t('Tu opinión nos ayuda a mejorar. Al enviarla ganas {d} % de descuento en tu próximo viaje.', { d: e.descuento })
+      : t('Tu opinión nos ayuda a mejorar.');
+    var cont = $('ePreguntas'); vaciar(cont);
+    PREGUNTAS.forEach(function (p, i) {
+      var caja = el('div', { clase: 'pregunta', attrs: { 'data-k': p.k } });
+      var ops = el('div', { clase: 'opciones', attrs: { role: 'radiogroup', 'aria-label': t(p.q) } });
+      (p.op || OPCIONES_ENCUESTA).forEach(function (o, j) {
+        var b = el('button', { texto: t(o), attrs: { type: 'button', role: 'radio', 'aria-checked': 'false' } });
+        b.addEventListener('click', function () {
+          respuestasEncuesta[p.k] = 'ABC'.charAt(j);
+          Array.prototype.forEach.call(ops.children, function (x) { var si = x === b; x.classList.toggle('elegida', si); x.setAttribute('aria-checked', si ? 'true' : 'false'); });
+          caja.classList.remove('falta');
+        });
+        ops.appendChild(b);
+      });
+      caja.appendChild(el('b', { texto: (i + 1) + '. ' + t(p.q) }));
+      caja.appendChild(ops);
+      caja.appendChild(el('textarea', { attrs: { id: 'eT_' + p.k, maxlength: '300', rows: '2', placeholder: t('Describe brevemente (opcional)'), 'aria-label': t('Describe brevemente (opcional)') } }));
+      cont.appendChild(caja);
+    });
+    cont.appendChild(el('div', { clase: 'pregunta' }, [el('b', { texto: t('¿Algo más que quieras contarnos? (opcional)') }),
+      el('textarea', { attrs: { id: 'eLibre', maxlength: '1000', rows: '4', placeholder: t('Lo bueno, lo malo o algo que podamos mejorar'), 'aria-label': t('¿Algo más que quieras contarnos? (opcional)') } })]));
+    cont.appendChild(el('div', { clase: 'aviso-error oculto', attrs: { id: 'eError', role: 'alert' } }));
+    var enviar = el('button', { clase: 'boton', texto: e.descuento ? t('Enviar y ganar mi {d} %', { d: e.descuento }) : t('Enviar mi opinión'), attrs: { id: 'eEnviar', type: 'button' } });
+    enviar.addEventListener('click', enviarEncuesta);
+    var ahora = el('button', { clase: 'enlace', texto: t('Ahora no'), attrs: { type: 'button' } });
+    ahora.addEventListener('click', cerrarEncuesta);
+    cont.appendChild(enviar); cont.appendChild(ahora);
+    cont.appendChild(el('p', { clase: 'nota', texto: t('Tus respuestas solo las ve el equipo de Explore It.') }));
+    mostrar('encuesta', true); mostrar('app', false); window.scrollTo(0, 0);
+  }
+  function cerrarEncuesta() { mostrar('encuesta', false); mostrar('app', true); window.scrollTo(0, 0); }
+  function enviarEncuesta() {
+    var e = datos && datos.encuesta, err = $('eError');
+    if (!e) return;
+    err.classList.add('oculto');
+    var falta = PREGUNTAS.filter(function (p) { return !respuestasEncuesta[p.k]; });
+    if (falta.length) {
+      falta.forEach(function (p) { var c = document.querySelector('.pregunta[data-k="' + p.k + '"]'); if (c) c.classList.add('falta'); });
+      err.textContent = t('Responde las 5 preguntas.'); err.classList.remove('oculto');
+      var primera = document.querySelector('.pregunta.falta'); if (primera) primera.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    var r = {};
+    PREGUNTAS.forEach(function (p) { r[p.k] = respuestasEncuesta[p.k]; r[p.k + 'Texto'] = $('eT_' + p.k).value.trim(); });
+    r.libre = $('eLibre').value.trim();
+    var b = $('eEnviar'); b.disabled = true; b.textContent = t('Enviando…');
+    llamar('responderEncuesta', token, e.salida, JSON.stringify(r)).then(function (x) {
+      cerrarEncuesta();
+      aviso(x && x.descuento ? t('¡Gracias por tu opinión! Ganaste {d} % de descuento en tu próximo viaje.', { d: x.descuento }) : t('¡Gracias por tu opinión!'), 6000);
+      return cargar(true);
+    }).catch(function (ex) {
+      err.textContent = ex.message; err.classList.remove('oculto');
+      b.disabled = false; b.textContent = e.descuento ? t('Enviar y ganar mi {d} %', { d: e.descuento }) : t('Enviar mi opinión');
+    });
+  }
+  $('tarjetaEncuesta').addEventListener('click', abrirEncuesta);
+
   /* ---------- inicio ---------- */
   /* Animación de la tapa (pedido de Jordan, 2 dic): entra con brillo y, al tocarla, se abre como un pasaporte de verdad.
    * Con «reducir movimiento» en el celular no se anima. */
@@ -2284,7 +2407,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 31;
+  var VERSION = 32;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
