@@ -303,8 +303,8 @@
     'TU OPINIÓN': 'YOUR FEEDBACK',
     'Tu opinión nos ayuda a mejorar. Al enviarla ganas {d} % de descuento en tu próximo viaje.': 'Your feedback helps us improve. Send it and get {d}% off your next trip.',
     'Tu opinión nos ayuda a mejorar.': 'Your feedback helps us improve.',
-    '¿El transporte de tu tour fue de tu agrado?': 'Did you like the transportation on your tour?',
-    '¿El guía de tu tour dio explicaciones claras del destino y de la organización?': 'Did your guide clearly explain the destination and how the tour was organized?',
+    '¿El transporte del tour fue de tu agrado?': 'Did you like the transportation on the tour?',
+    '¿El guía dio explicaciones claras del destino y de la organización?': 'Did the guide clearly explain the destination and how the tour was organized?',
     '¿El conductor fue amable y cortés?': 'Was the driver kind and polite?',
     '¿Las comidas fueron de tu agrado?': 'Did you like the meals?',
     '¿Volverías a viajar con nosotros?': 'Would you travel with us again?',
@@ -2212,8 +2212,8 @@
    * con 3 opciones y un comentario opcional cada una, más un comentario libre al final. Por responderla gana 5 % de
    * descuento en su próximo viaje (no aplica al Infinity); el cupón queda en Premios hasta que el asesor lo marca como usado. */
   var PREGUNTAS = [
-    { k: 'transporte', q: '¿El transporte de tu tour fue de tu agrado?' },
-    { k: 'guia', q: '¿El guía de tu tour dio explicaciones claras del destino y de la organización?' },
+    { k: 'transporte', q: '¿El transporte del tour fue de tu agrado?' },
+    { k: 'guia', q: '¿El guía dio explicaciones claras del destino y de la organización?' },
     { k: 'conductor', q: '¿El conductor fue amable y cortés?' },
     { k: 'comidas', q: '¿Las comidas fueron de tu agrado?' },
     { k: 'volveria', q: '¿Volverías a viajar con nosotros?', op: ['Sí', 'Tal vez', 'No'] }
@@ -2407,7 +2407,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 32;
+  var VERSION = 33;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
