@@ -326,6 +326,10 @@ body.quieto { overflow: hidden; }
 .punto span { font-size: calc(var(--alto) * .038); color: var(--gris); max-width: calc(var(--alto) * .75); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .linea { flex: 1; min-width: 40px; display: flex; align-items: center; gap: 8px; }
 .linea i { flex: 1; border-top: 2px dashed #C9BB9F; }
+.boleto-horas { position: relative; z-index: 1; display: flex; gap: calc(var(--alto) * .07); }
+.boleto-horas div { display: flex; flex-direction: column; }
+.boleto-horas small { font-size: calc(var(--alto) * .032); font-weight: 600; letter-spacing: 2px; color: var(--gris-2); }
+.boleto-horas b { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: calc(var(--alto) * .085); line-height: 1; color: var(--morado-osc); }
 .boleto-datos { position: relative; z-index: 1; display: flex; gap: calc(var(--alto) * .07); }
 .boleto-datos div { display: flex; flex-direction: column; min-width: 0; }
 .boleto-datos b { font-size: calc(var(--alto) * .052); color: var(--morado-osc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

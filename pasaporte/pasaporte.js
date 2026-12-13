@@ -189,7 +189,7 @@
     'Pasaporte': 'Passport', 'Viajes': 'Trips', 'Premios': 'Rewards',
     // pase de abordar
     'Tu pase de abordar para el check-in': 'Your boarding pass for check-in',
-    'PASE DE ABORDAR': 'BOARDING PASS', 'DESDE': 'FROM', 'HACIA': 'TO', 'PASAJERO': 'PASSENGER', 'FECHA': 'DATE',
+    'PASE DE ABORDAR': 'BOARDING PASS', 'DESDE': 'FROM', 'HACIA': 'TO', 'PASAJERO': 'PASSENGER', 'CHECK-IN': 'CHECK-IN', 'SALIDA': 'DEPARTURE', 'FECHA': 'DATE',
     'Aún no has planeado ningún viaje': "You haven't planned any trips yet",
     'Cuando reserves, aquí aparece tu pase de abordar con el QR para el check-in.': 'Once you book, your boarding pass with the check-in QR shows up here.',
     '¿Te gustaría ver las aventuras disponibles?': 'Want to see the adventures available?',
@@ -2099,7 +2099,7 @@
       .sort(function (a, b) { return inicioDe(a.fecha) - inicioDe(b.fecha); });
     var p = datos.proximo;
     if (p && !l.some(function (v) { return v.viaje === p.viaje && v.fecha === p.fecha; })) {
-      l.unshift({ viaje: p.viaje, fecha: p.fecha, internacional: false, sello: '' });
+      l.unshift({ viaje: p.viaje, fecha: p.fecha, internacional: false, sello: '', checkin: p.checkin, salida: p.salida });
     }
     return l;
   }
@@ -2117,6 +2117,8 @@
     $('bolCodigo').textContent = codigoDe(v);
     $('bolDestino').textContent = v.viaje;
     $('bolFecha').textContent = fechaBonita(v.fecha);
+    $('bolCheckin').textContent = v.checkin || ''; $('bolSalida').textContent = v.salida || '';
+    mostrar('bolHoras', !!(v.checkin || v.salida));
     var ic = $('bolIcono'); vaciar(ic); ic.appendChild(v.internacional ? iconoLleno(AVION, '#5018D8', 26, 90) : iconoLleno(BUS, '#5018D8', 24));
     var s = $('bolSello');
     if (v.sello) { s.src = v.sello; s.style.transform = 'rotate(' + giro(claveDe(v) || 'x') + 'deg)'; mostrar('bolSello', true); } else mostrar('bolSello', false);
