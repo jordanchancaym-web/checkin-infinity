@@ -963,7 +963,11 @@
     var src = item.local || (item.tipo === 'video' ? urlImagen(item.id, 360) : urlImagen(item.id, 360));
     if (src) {
       var img = el('img', { attrs: { src: src, alt: '', loading: 'lazy' } });
-      img.addEventListener('error', function () { b.classList.add('sin-mini'); img.remove(); });
+      var reintento = 0;   // si la miniatura falla, se pide una vez más (con otro tamaño, para que no use la copia fallida guardada)
+      img.addEventListener('error', function () {
+        if (!item.local && !reintento) { reintento = 1; setTimeout(function () { img.src = urlImagen(item.id, 361); }, 1500); return; }
+        b.classList.add('sin-mini'); img.remove();
+      });
       b.appendChild(img);
     } else b.classList.add('sin-mini');
     if (item.tipo === 'video') b.appendChild(el('span', { clase: 'icono-video' }, [svg('M8 5.5v13l11-6.5z', '#FFFFFF', 12)]));
@@ -2409,7 +2413,7 @@
    * Al abrir el pasaporte y cada vez que vuelve a la pantalla, mira version.json sin caché. Si hay una
    * versión más nueva que esta, recarga con «&v=N» en la dirección: así el celular no usa la copia
    * guardada de la página. IMPORTANTE: cada vez que se cambie la página, subir VERSION aquí y en version.json. */
-  var VERSION = 35;
+  var VERSION = 36;
   function revisarVersion() {
     if (subiendo || !token) return;
     fetch('version.json?nc=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
